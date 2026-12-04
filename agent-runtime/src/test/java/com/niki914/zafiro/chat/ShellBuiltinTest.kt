@@ -1,6 +1,7 @@
 // 保护：ShellBuiltin 的默认持久会话复用、显式别名环境隔离、Preflight规则拦截与多身份回执自证
 package com.niki914.zafiro.chat
 
+import com.niki914.zafiro.chat.agentic.AgentTenantContext
 import com.niki914.zafiro.chat.agentic.ToolExecutionPreflight
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolRequest
 import com.niki914.zafiro.chat.agentic.buildin.impl.BaseSessionBuiltin
@@ -12,6 +13,7 @@ import com.niki914.zafiro.chat.util.SilentLoggerRule
 import com.niki914.zafiro.settings.model.RuntimeExecutionRule
 import com.niki914.zafiro.settings.model.RuntimeExecutionRuleEnabledMode
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -112,6 +114,24 @@ class ShellBuiltinTest {
 
         assertEquals(sessId1, sessId2)
         assertEquals("default", json2["alias"]!!.jsonPrimitive.content)
+    }
+
+    // ── 1b. 默认会话按对话（租户）隔离 ──────────────────────────────────────
+
+    // 保护：登记表是进程级单例、会话池按租户鉴权。别名不分租户时，第二个对话会解析到
+    // 第一个对话的 default 会话，写入被池拒绝（SEND_FAILED），直到进程重启。
+    @Test
+    fun defaultSession_isIsolatedPerTenant() = runTest {
+        val tool = TestShellBuiltin()
+        fun idOf(resp: String) = Json.parseToJsonElement(resp).jsonObject["session_id"]!!.jsonPrimitive.content
+        val request = BuiltinToolRequest(name = "shell", argumentsJson = """{"command":"echo hi"}""")
+
+        val a1 = withContext(AgentTenantContext("tenant-a")) { idOf(tool.invokeRawJson(request)) }
+        val b1 = withContext(AgentTenantContext("tenant-b")) { idOf(tool.invokeRawJson(request)) }
+        val a2 = withContext(AgentTenantContext("tenant-a")) { idOf(tool.invokeRawJson(request)) }
+
+        assertNotEquals(a1, b1)
+        assertEquals(a1, a2)
     }
 
     // ── 2. 显式 alias 开辟独立隔离会话 ───────────────────────────────────────

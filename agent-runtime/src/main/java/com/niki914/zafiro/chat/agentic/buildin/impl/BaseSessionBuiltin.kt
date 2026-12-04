@@ -3,6 +3,7 @@ package com.niki914.zafiro.chat.agentic.buildin.impl
 
 import com.niki914.logging.Logger
 import com.niki914.zafiro.chat.agentic.ToolExecutionPreflight
+import com.niki914.zafiro.chat.agentic.currentAgentTenantId
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinTool
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolRequest
 import com.niki914.zafiro.chat.agentic.buildin.BuiltinToolResult
@@ -52,6 +53,14 @@ abstract class BaseSessionBuiltin(
 
     /** 别名域，本地 shell 与 ssh 各自一套命名空间，避免别名跨工具解析到对方的会话。 */
     protected open val sessionScope: String get() = SessionRegistry.SCOPE_LOCAL
+
+    /**
+     * 别名域再按租户（每个对话一个 AgentSessionEngine）隔离。登记表是进程级单例，而会话池按租户鉴权：
+     * 不隔离时，新对话按别名（如 `default`）会解析到上一个对话还活着的会话，写入被池拒绝，
+     * 表现为 SEND_FAILED，直到进程重启。脱离 Agent 运行环境（无租户）时退回原域。
+     */
+    protected suspend fun tenantScope(): String =
+        currentAgentTenantId()?.let { "$sessionScope@$it" } ?: sessionScope
 
     /** 卡死命令的脱困指引，按是否有 PTY 分流（写入超时/忙拒绝/后台受理三处共用）。 */
     protected val abandonHint: String
@@ -130,7 +139,7 @@ abstract class BaseSessionBuiltin(
     protected open suspend fun resolveTargetSessionId(explicitTarget: String?): String? {
         val trimmed = explicitTarget?.trim()?.takeIf(String::isNotBlank)
         if (trimmed != null) {
-            return sessionRegistry.resolveSessionId(trimmed, sessionScope) ?: trimmed
+            return sessionRegistry.resolveSessionId(trimmed, tenantScope()) ?: trimmed
         }
         return onDefaultSession()
     }
@@ -407,11 +416,12 @@ abstract class BaseSessionBuiltin(
         }
     }
 
-    protected open fun handleList(): String {
+    protected open suspend fun handleList(): String {
         // 只报本域、且真的还活着的会话：跨域句柄会诱使模型把它交给另一个工具执行，
         // 已断连的死会话列出来则是谎报健康（模型会拿它去发命令，只能拿到 gone）
+        val scope = tenantScope()
         val sessions = sessionRegistry.all()
-            .filter { it.scope == sessionScope && isSessionAlive(it.sessionId) }
+            .filter { it.scope == scope && isSessionAlive(it.sessionId) }
         val items = sessions.map { entry ->
             val payload = linkedMapOf<String, JsonElement>(
                 "session_id" to JsonPrimitive(entry.sessionId),

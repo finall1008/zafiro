@@ -116,8 +116,9 @@ open class SshBuiltin(
             is SessionTarget.Error -> return target.responseJson
         }
         val meta = sessionRegistry.findById(sessionId)
+        val scope = tenantScope()
         val allSessions = sessionRegistry.all()
-            .filter { it.scope == sessionScope && isSessionAlive(it.sessionId) }
+            .filter { it.scope == scope && isSessionAlive(it.sessionId) }
             .map { entry ->
                 val item = linkedMapOf<String, JsonElement>(
                     "session_id" to JsonPrimitive(entry.sessionId),
@@ -158,7 +159,7 @@ open class SshBuiltin(
 
         val explicitSession = args.session
         if (explicitSession != null) {
-            val registered = sessionRegistry.resolveSessionId(explicitSession, sessionScope)
+            val registered = sessionRegistry.resolveSessionId(explicitSession, tenantScope())
             if (registered != null) {
                 if (isSessionAlive(registered)) {
                     if (hasCredentials) {
@@ -187,7 +188,7 @@ open class SshBuiltin(
 
         val explicitAlias = args.alias
         if (explicitAlias != null) {
-            val existing = sessionRegistry.findByAlias(explicitAlias, sessionScope)
+            val existing = sessionRegistry.findByAlias(explicitAlias, tenantScope())
             if (existing != null) {
                 if (isSessionAlive(existing.sessionId)) {
                     if (hasCredentials) {
@@ -235,7 +236,7 @@ open class SshBuiltin(
                 sessionRegistry.register(
                     sessionId = outcome.session,
                     alias = explicitAlias,
-                    scope = sessionScope,
+                    scope = tenantScope(),
                     metadata = mapOf(SessionRegistry.META_IDENTITY to "ssh", "host" to host, "user" to username),
                 )
                 SessionTarget.Resolved(outcome.session)

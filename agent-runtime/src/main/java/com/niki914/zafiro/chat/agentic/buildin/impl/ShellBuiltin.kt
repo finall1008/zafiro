@@ -72,7 +72,7 @@ open class ShellBuiltin(
         val explicitSession = args.session
         if (explicitSession != null) {
             // 只认本域句柄：池是进程共享的，回查池会把 ssh 会话交给本地 shell 工具执行
-            val resolved = sessionRegistry.resolveSessionId(explicitSession, sessionScope)
+            val resolved = sessionRegistry.resolveSessionId(explicitSession, tenantScope())
                 ?: return SessionTarget.Error(
                     TerminalToolResponse.invalidRequest("Session '$explicitSession' not found.")
                 )
@@ -93,7 +93,7 @@ open class ShellBuiltin(
         val identity = shellArgs?.identity ?: DEFAULT_IDENTITY
         val explicitAlias = args.alias
         if (explicitAlias != null) {
-            val existing = sessionRegistry.findByAlias(explicitAlias, sessionScope)
+            val existing = sessionRegistry.findByAlias(explicitAlias, tenantScope())
             if (existing != null) {
                 if (isSessionAlive(existing.sessionId)) {
                     identityMismatchOrNull(existing, explicitAlias, shellArgs?.identity)?.let { return it }
@@ -110,6 +110,7 @@ open class ShellBuiltin(
                     sessionRegistry.register(
                         sessionId = outcome.session,
                         alias = explicitAlias,
+                        scope = tenantScope(),
                         metadata = mapOf(SessionRegistry.META_IDENTITY to identity),
                     )
                     SessionTarget.Resolved(outcome.session)
@@ -156,7 +157,7 @@ open class ShellBuiltin(
      */
     private suspend fun openDefaultSession(identity: String): SessionTarget {
         val alias = defaultAliasFor(identity)
-        val existing = sessionRegistry.findByAlias(alias, sessionScope)
+        val existing = sessionRegistry.findByAlias(alias, tenantScope())
         if (existing != null) {
             if (isSessionAlive(existing.sessionId)) {
                 return SessionTarget.Resolved(existing.sessionId)
@@ -170,6 +171,7 @@ open class ShellBuiltin(
                 sessionRegistry.register(
                     sessionId = outcome.session,
                     alias = alias,
+                    scope = tenantScope(),
                     metadata = mapOf(SessionRegistry.META_IDENTITY to identity),
                 )
                 SessionTarget.Resolved(outcome.session)
