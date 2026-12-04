@@ -19,6 +19,7 @@ import com.niki914.zafiro.app.ui.nav.SettingsProviderPickPage
 import com.niki914.zafiro.app.ui.nav.SkillDetailPage
 import com.niki914.zafiro.app.ui.nav.TakeoverRuleDetailPage
 import com.niki914.zafiro.app.ui.nav.TextActionDetailPage
+import com.niki914.zafiro.app.ui.nav.ScheduledTaskDetailPage
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
 import com.niki914.zafiro.app.ui.nav.ZafiroSettingsGroup
 
@@ -91,6 +92,15 @@ fun SettingsDetailPageContent(
         TextActionsSettingsContent(
             onOpenActionDetail = { title, index, isCreating ->
                 onPush(TextActionDetailPage(title, index, isCreating))
+            },
+        )
+        return
+    }
+
+    if (group == ZafiroSettingsGroup.ScheduledTasks) {
+        ScheduledTasksSettingsContent(
+            onOpenTaskDetail = { title, id, isCreating ->
+                onPush(ScheduledTaskDetailPage(title, id, isCreating))
             },
         )
         return

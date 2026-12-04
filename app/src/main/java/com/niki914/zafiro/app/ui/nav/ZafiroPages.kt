@@ -213,6 +213,19 @@ data class TextActionDetailPage(
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
 
+data class ScheduledTaskDetailPage(
+    val taskName: String,
+    val taskId: String?,
+    val isCreating: Boolean = false,
+) : ZafiroPage {
+    override val routeKey: String = "scheduled-task-detail:${taskId ?: "new"}"
+    override val titleSpec: PageTitleSpec = TextTitle(taskName)
+    override val leftAction: TopBarActionSpec =
+        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+    override val rightAction: TopBarActionSpec? =
+        if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
+}
+
 data class ExecutionRuleDetailPage(
     val ruleName: String,
     val ruleIndex: Int,

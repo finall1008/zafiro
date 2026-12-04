@@ -33,6 +33,8 @@ import com.niki914.zafiro.app.ui.nav.SkillDetailPage
 import com.niki914.zafiro.app.ui.nav.StartupPage
 import com.niki914.zafiro.app.ui.nav.TakeoverRuleDetailPage
 import com.niki914.zafiro.app.ui.nav.TextActionDetailPage
+import com.niki914.zafiro.app.ui.nav.ScheduledTaskDetailPage
+import com.niki914.zafiro.app.ui.content.ScheduledTaskDetailContent
 import com.niki914.zafiro.app.ui.nav.ViewerPage
 import com.niki914.zafiro.app.ui.nav.VirtualDisplayPage
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
@@ -176,6 +178,11 @@ fun ZafiroPageContent(
         )
 
         is TextActionDetailPage -> TextActionDetailRoute(
+            page = page,
+            onBack = onPop,
+        )
+
+        is ScheduledTaskDetailPage -> ScheduledTaskDetailContent(
             page = page,
             onBack = onPop,
         )

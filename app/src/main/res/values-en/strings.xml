@@ -825,4 +825,41 @@
     <string name="masking_rules_error_delete_failed">Failed to delete masking rule: %1$s</string>
     <string name="masking_rules_delete_dialog_title">Delete Masking Rule</string>
     <string name="masking_rules_delete_dialog_text">Are you sure you want to delete the masking rule \"%1$s\"? This action cannot be undone.</string>
+
+    <!-- scheduled tasks -->
+    <string name="ui_settings_schedule">Scheduled Tasks</string>
+    <string name="ui_settings_schedule_summary">Run tasks in the background on a schedule</string>
+    <string name="schedule_page_description">At the scheduled time a new background conversation is started with the task prompt. It has no context from other conversations, so write a complete prompt; to get the result as a notification, add \"when finished, notify me with the result\".</string>
+    <string name="schedule_page_empty_description">No scheduled tasks yet. Tap + to create one, or ask Zafiro to create it in a conversation.</string>
+    <string name="schedule_loading">Loading…</string>
+    <string name="schedule_unavailable">Scheduled tasks are unavailable</string>
+    <string name="schedule_exact_alarm_warning">\"Alarms &amp; reminders\" is not allowed for this app, so tasks may run a few minutes late.</string>
+    <string name="schedule_editor_title_create">New Scheduled Task</string>
+    <string name="schedule_field_name">Name</string>
+    <string name="schedule_field_name_hint">e.g. Daily check-in</string>
+    <string name="schedule_field_enabled">Enabled</string>
+    <string name="schedule_field_time">Time</string>
+    <string name="schedule_field_time_hint">24-hour, e.g. 08:30</string>
+    <string name="schedule_field_repeat">Repeat</string>
+    <string name="schedule_repeat_daily">Daily</string>
+    <string name="schedule_repeat_weekdays">Weekdays</string>
+    <string name="schedule_repeat_weekends">Weekends</string>
+    <string name="schedule_repeat_custom">Custom</string>
+    <string name="schedule_field_custom_days">Days</string>
+    <string name="schedule_field_custom_days_hint">1=Mon … 7=Sun, e.g. 1,3,5 or 1-5</string>
+    <string name="schedule_field_prompt">Prompt</string>
+    <string name="schedule_field_prompt_hint">Complete instructions given to Zafiro at run time</string>
+    <string name="schedule_save_action">Save</string>
+    <string name="schedule_run_now">Run once now</string>
+    <string name="schedule_run_now_summary">Starts a new background conversation; the schedule is unchanged</string>
+    <string name="schedule_run_now_started">Started \"%1$s\"</string>
+    <string name="schedule_next_run">Next %1$s</string>
+    <string name="schedule_last_run">Last %1$s</string>
+    <string name="schedule_disabled">Paused</string>
+    <string name="schedule_error_name_required">Name is required</string>
+    <string name="schedule_error_prompt_required">Prompt is required</string>
+    <string name="schedule_error_time_invalid">Use HH:mm, e.g. 08:30</string>
+    <string name="schedule_error_days_invalid">Enter numbers 1-7, e.g. 1,3,5 or 1-5</string>
+    <string name="schedule_delete_dialog_title">Delete scheduled task</string>
+    <string name="schedule_delete_dialog_text">Delete \"%1$s\"?</string>
 </resources>

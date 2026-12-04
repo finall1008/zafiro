@@ -86,6 +86,7 @@ private fun settingsSections(): List<SettingsSectionDefinition> {
                 ZafiroSettingsGroup.Skills,
                 ZafiroSettingsGroup.QuickPrompts,
                 ZafiroSettingsGroup.Actions,
+                ZafiroSettingsGroup.ScheduledTasks,
                 ZafiroSettingsGroup.Mcp,
                 ZafiroSettingsGroup.McpService,
             ),

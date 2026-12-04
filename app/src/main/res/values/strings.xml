@@ -823,4 +823,41 @@
     <string name="masking_rules_error_delete_failed">删除脱敏规则失败：%1$s</string>
     <string name="masking_rules_delete_dialog_title">删除脱敏规则</string>
     <string name="masking_rules_delete_dialog_text">确定要删除脱敏规则「%1$s」吗？此操作不可撤销。</string>
+
+    <!-- scheduled tasks -->
+    <string name="ui_settings_schedule">定时任务</string>
+    <string name="ui_settings_schedule_summary">到点自动在后台执行任务</string>
+    <string name="schedule_page_description">到点后会用设定的指令新开一个后台对话执行。执行时没有当前对话的上下文，指令需要写完整；想收到结果通知，就在指令里写上「完成后用 notify 通知我结果」。</string>
+    <string name="schedule_page_empty_description">还没有定时任务。点右上角 + 新建，也可以直接在对话里让 Zafiro 帮你建。</string>
+    <string name="schedule_loading">加载中…</string>
+    <string name="schedule_unavailable">定时任务服务不可用</string>
+    <string name="schedule_exact_alarm_warning">系统未允许「闹钟和提醒」，任务可能会推迟几分钟执行。</string>
+    <string name="schedule_editor_title_create">新建定时任务</string>
+    <string name="schedule_field_name">名称</string>
+    <string name="schedule_field_name_hint">如：米游社签到</string>
+    <string name="schedule_field_enabled">启用</string>
+    <string name="schedule_field_time">时间</string>
+    <string name="schedule_field_time_hint">24 小时制，如 08:30</string>
+    <string name="schedule_field_repeat">重复</string>
+    <string name="schedule_repeat_daily">每天</string>
+    <string name="schedule_repeat_weekdays">工作日</string>
+    <string name="schedule_repeat_weekends">周末</string>
+    <string name="schedule_repeat_custom">自定义</string>
+    <string name="schedule_field_custom_days">星期</string>
+    <string name="schedule_field_custom_days_hint">1=周一 … 7=周日，如 1,3,5 或 1-5</string>
+    <string name="schedule_field_prompt">执行指令</string>
+    <string name="schedule_field_prompt_hint">到点时交给 Zafiro 的完整指令</string>
+    <string name="schedule_save_action">保存</string>
+    <string name="schedule_run_now">立即执行一次</string>
+    <string name="schedule_run_now_summary">新开一个后台对话执行，不影响下次定时</string>
+    <string name="schedule_run_now_started">已开始执行「%1$s」</string>
+    <string name="schedule_next_run">下次 %1$s</string>
+    <string name="schedule_last_run">上次 %1$s</string>
+    <string name="schedule_disabled">已暂停</string>
+    <string name="schedule_error_name_required">名称不能为空</string>
+    <string name="schedule_error_prompt_required">执行指令不能为空</string>
+    <string name="schedule_error_time_invalid">时间格式应为 HH:mm，如 08:30</string>
+    <string name="schedule_error_days_invalid">请输入 1-7 之间的数字，如 1,3,5 或 1-5</string>
+    <string name="schedule_delete_dialog_title">删除定时任务</string>
+    <string name="schedule_delete_dialog_text">确定删除「%1$s」吗？</string>
 </resources>

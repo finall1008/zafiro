@@ -48,6 +48,11 @@ enum class ZafiroSettingsGroup(
         summaryRes = R.string.ui_settings_actions_summary,
         routeSuffix = "actions",
     ),
+    ScheduledTasks(
+        titleRes = R.string.ui_settings_schedule,
+        summaryRes = R.string.ui_settings_schedule_summary,
+        routeSuffix = "scheduled-tasks",
+    ),
     Mcp(
         titleRes = R.string.ui_settings_mcp,
         summaryRes = R.string.ui_settings_mcp_summary,
