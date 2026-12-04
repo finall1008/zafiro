@@ -39,7 +39,15 @@ android {
 
     signingConfigs {
         create("release") {
-            if (signingPropsFile.exists()) {
+            // 自定义签名：-Pzafiro.signing.storeFile=… -Pzafiro.signing.keyAlias=…，
+            // 密码从环境变量 ZAFIRO_STORE_PASSWORD / ZAFIRO_KEY_PASSWORD 读（不进命令行和仓库）
+            val customStore = project.findProperty("zafiro.signing.storeFile") as String?
+            if (customStore != null) {
+                storeFile = File(customStore)
+                keyAlias = project.findProperty("zafiro.signing.keyAlias") as String?
+                storePassword = System.getenv("ZAFIRO_STORE_PASSWORD")
+                keyPassword = System.getenv("ZAFIRO_KEY_PASSWORD") ?: System.getenv("ZAFIRO_STORE_PASSWORD")
+            } else if (signingPropsFile.exists()) {
                 val props = Properties().apply {
                     signingPropsFile.inputStream().use { load(it) }
                 }
