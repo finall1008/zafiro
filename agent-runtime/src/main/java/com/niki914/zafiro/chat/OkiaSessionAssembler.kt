@@ -219,10 +219,12 @@ internal class OkiaSessionAssembler(
         val endpoint = config.endpoint.ifBlank { protocolDefaultEndpointFallback(protocol) }
         val wireProtocol = wireProtocolFor(protocol)
         val saver = ensureImageSaver()
+        val sessionHeaders = OpenCodeHeaders.forEndpoint(endpoint, currentSessionKey())
         return Okia.open(wireProtocol, restore) {
             this.endpoint = endpoint
             apiKey = config.apiKey
             model = config.model
+            headers = sessionHeaders
             hooks += killToolResourcesHook
             hooks += fixIncompleteToolCallsHook
             hooks += compactPruningHook
@@ -241,6 +243,13 @@ internal class OkiaSessionAssembler(
             repetitionConfig = config.repetitionSensitivity.toRepetitionConfig()
         }
     }
+
+    /** 本会话的稳定标识：优先会话 id；还没有会话 id 时用本装配器生命周期内固定的随机值。 */
+    private val fallbackSessionKey = java.util.UUID.randomUUID().toString()
+
+    private fun currentSessionKey(): String =
+        (conversationIdProvider() ?: currentConversation.value?.id)?.takeIf(String::isNotBlank)
+            ?: fallbackSessionKey
 
     internal fun isImageSupported(configSupportsImages: Boolean): Boolean {
         return imageLoader != null && configSupportsImages
@@ -278,10 +287,12 @@ internal class OkiaSessionAssembler(
     ): String {
         val endpoint = config.endpoint.ifBlank { protocolDefaultEndpointFallback(protocol) }
         val wireProtocol = wireProtocolFor(protocol)
+        val sessionHeaders = OpenCodeHeaders.forEndpoint(endpoint, currentSessionKey())
         val session = Okia.open(wireProtocol) {
             this.endpoint = endpoint
             apiKey = config.apiKey
             model = config.model
+            headers = sessionHeaders
             idleTimeoutSeconds = config.idleTimeoutSeconds ?: AgentSessionEngine.NO_IDLE_TIMEOUT_SECONDS
             retryPolicy = RetryPolicy(maxAttempts = config.retryMaxAttempts)
             maxTokens = config.maxTokens
