@@ -2,4 +2,5 @@
 <resources>
     <string name="notification_channel_alerts">即时提醒</string>
     <string name="notification_channel_resident">常驻状态</string>
+    <string name="notification_channel_live">运行状态</string>
 </resources>

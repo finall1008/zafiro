@@ -553,7 +553,7 @@
     <string name="ui_settings_floating_ball_submerged_offset">عمق جمع شدن در لبه</string>
     <string name="ui_settings_floating_ball_submerged_offset_summary">فاصله‌ای که هنگام توقف به داخل لبه صفحه فرو می‌رود</string>
     <string name="ui_settings_general_resident_notification">اعلان ماندگار</string>
-    <string name="ui_settings_general_resident_notification_summary">نمایش وضعیت زنده و ورودی کنترل در نوار اعلان</string>
+    <string name="ui_settings_general_resident_notification_summary">Agent را در پس‌زمینه فعال نگه می‌دارد؛ وضعیت اجرا در اعلان جداگانه نمایش داده می‌شود</string>
     <string name="ui_settings_general_turn_notification">یادآوری رویداد نوبت</string>
     <string name="ui_settings_general_turn_notification_summary">وقتی نوبت تمام شود یا نیاز به تأیید باشد، اعلان فوری فرستاده می‌شود</string>
     <string name="ui_settings_general_language">زبان</string>
@@ -688,6 +688,12 @@
     <string name="agent_resident_action_approve">اجازه</string>
     <string name="agent_resident_action_decline">رد</string>
     <string name="agent_resident_body_matched_pattern">مطابق با %1$s</string>
+    <string name="agent_resident_keepalive_body">Zafiro در پس‌زمینه آماده است</string>
+    <string name="agent_live_chip_thinking">در حال فکر</string>
+    <string name="agent_live_chip_generating">در حال پاسخ</string>
+    <string name="agent_live_chip_tool_running">در حال اجرا</string>
+    <string name="agent_live_chip_waiting_approval">مجوز؟</string>
+    <string name="agent_live_chip_stopping">توقف…</string>
 
     <!-- Onboarding Preferences -->
     <string name="ui_onboard_done_advanced_entry">مجوزها و قانون‌های اجرا</string>

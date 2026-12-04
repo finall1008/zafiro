@@ -545,7 +545,7 @@
     <string name="ui_settings_floating_ball_submerged_offset">画面端の収納の深さ</string>
     <string name="ui_settings_floating_ball_submerged_offset_summary">固定時に画面端に引き込む距離</string>
     <string name="ui_settings_general_resident_notification">常駐通知</string>
-    <string name="ui_settings_general_resident_notification_summary">通知パネルにリアルタイムの状態とコントロールを表示</string>
+    <string name="ui_settings_general_resident_notification_summary">エージェントをバックグラウンドで常駐させます。実行状況は別の通知に表示されます</string>
     <string name="ui_settings_general_turn_notification">ターン通知</string>
     <string name="ui_settings_general_turn_notification_summary">ターンの完了時または承認が必要な場合に通知を送信します</string>
     <string name="ui_settings_general_language">言語</string>
@@ -686,6 +686,12 @@
     <string name="agent_resident_action_approve">許可</string>
     <string name="agent_resident_action_decline">拒否</string>
     <string name="agent_resident_body_matched_pattern">一致 %1$s</string>
+    <string name="agent_resident_keepalive_body">Zafiro はバックグラウンドで待機中</string>
+    <string name="agent_live_chip_thinking">思考中</string>
+    <string name="agent_live_chip_generating">応答中</string>
+    <string name="agent_live_chip_tool_running">実行中</string>
+    <string name="agent_live_chip_waiting_approval">承認待ち</string>
+    <string name="agent_live_chip_stopping">停止中</string>
 
     <!-- Onboarding Preferences -->
     <string name="ui_onboard_done_advanced_entry">権限と実行ルール</string>

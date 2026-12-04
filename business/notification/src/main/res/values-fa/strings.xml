@@ -2,4 +2,5 @@
 <resources>
     <string name="notification_channel_alerts">هشدارهای فوری</string>
     <string name="notification_channel_resident">وضعیت ماندگار</string>
+    <string name="notification_channel_live">وضعیت اجرا</string>
 </resources>

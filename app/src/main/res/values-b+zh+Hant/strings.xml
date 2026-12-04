@@ -508,7 +508,7 @@
     <string name="ui_settings_floating_ball_submerged_offset">貼邊收起深度</string>
     <string name="ui_settings_floating_ball_submerged_offset_summary">停靠時縮進螢幕邊緣的距離</string>
     <string name="ui_settings_general_resident_notification">常駐通知</string>
-    <string name="ui_settings_general_resident_notification_summary">在通知欄顯示實時狀態與控制入口</string>
+    <string name="ui_settings_general_resident_notification_summary">保持 Agent 背景常駐；執行狀態由執行中通知顯示</string>
     <string name="ui_settings_general_turn_notification">回合事件提醒</string>
     <string name="ui_settings_general_turn_notification_summary">回合完成或需要審批時發送即時通知</string>
     <string name="ui_settings_general_language">語言</string>
@@ -671,6 +671,12 @@
     <string name="agent_resident_action_approve">允許</string>
     <string name="agent_resident_action_decline">拒絕</string>
     <string name="agent_resident_body_matched_pattern">命中 %1$s</string>
+    <string name="agent_resident_keepalive_body">Zafiro 正在背景待命</string>
+    <string name="agent_live_chip_thinking">思考中</string>
+    <string name="agent_live_chip_generating">回覆中</string>
+    <string name="agent_live_chip_tool_running">執行中</string>
+    <string name="agent_live_chip_waiting_approval">待授權</string>
+    <string name="agent_live_chip_stopping">停止中</string>
 
     <!-- Onboarding Preferences -->
     <string name="ui_onboard_done_advanced_entry">權限與執行規則</string>

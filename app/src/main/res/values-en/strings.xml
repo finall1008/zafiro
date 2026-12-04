@@ -547,7 +547,7 @@
     <string name="ui_settings_floating_ball_submerged_offset">Edge Inset Distance</string>
     <string name="ui_settings_floating_ball_submerged_offset_summary">Distance recessed into the screen edge when docked</string>
     <string name="ui_settings_general_resident_notification">Resident Notification</string>
-    <string name="ui_settings_general_resident_notification_summary">Show live status and controls in the notification drawer</string>
+    <string name="ui_settings_general_resident_notification_summary">Keep the agent alive in the background; run status shows in a separate notification</string>
     <string name="ui_settings_general_turn_notification">Turn event notifications</string>
     <string name="ui_settings_general_turn_notification_summary">Send heads-up notifications when a turn completes or needs approval</string>
     <string name="ui_settings_general_language">Language</string>
@@ -688,6 +688,12 @@
     <string name="agent_resident_action_approve">Allow</string>
     <string name="agent_resident_action_decline">Deny</string>
     <string name="agent_resident_body_matched_pattern">Matched %1$s</string>
+    <string name="agent_resident_keepalive_body">Zafiro is on standby in the background</string>
+    <string name="agent_live_chip_thinking">Thinking</string>
+    <string name="agent_live_chip_generating">Replying</string>
+    <string name="agent_live_chip_tool_running">Working</string>
+    <string name="agent_live_chip_waiting_approval">Approve?</string>
+    <string name="agent_live_chip_stopping">Stopping</string>
 
     <!-- Onboarding Preferences -->
     <string name="ui_onboard_done_advanced_entry">Permissions &amp; execution rules</string>

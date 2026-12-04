@@ -2,4 +2,5 @@
 <resources>
     <string name="notification_channel_alerts">Оповещения</string>
     <string name="notification_channel_resident">Состояние агента</string>
+    <string name="notification_channel_live">Статус выполнения</string>
 </resources>

@@ -547,7 +547,7 @@
     <string name="ui_settings_floating_ball_submerged_offset">Profundidad de acople</string>
     <string name="ui_settings_floating_ball_submerged_offset_summary">Distancia retraída en el borde de la pantalla al acoplar</string>
     <string name="ui_settings_general_resident_notification">Notificación residente</string>
-    <string name="ui_settings_general_resident_notification_summary">Mostrar estado en vivo y accesos directos en el panel de notificaciones</string>
+    <string name="ui_settings_general_resident_notification_summary">Mantiene el agente activo en segundo plano; el estado de ejecución se muestra en otra notificación</string>
     <string name="ui_settings_general_turn_notification">Notificaciones de eventos de turnos</string>
     <string name="ui_settings_general_turn_notification_summary">Enviar notificaciones emergentes cuando se completa un turno o se requiere aprobación</string>
     <string name="ui_settings_general_language">Idioma</string>
@@ -688,6 +688,12 @@
     <string name="agent_resident_action_approve">Permitir</string>
     <string name="agent_resident_action_decline">Rechazar</string>
     <string name="agent_resident_body_matched_pattern">Coincide con %1$s</string>
+    <string name="agent_resident_keepalive_body">Zafiro está en espera en segundo plano</string>
+    <string name="agent_live_chip_thinking">Pensando</string>
+    <string name="agent_live_chip_generating">Respondiendo</string>
+    <string name="agent_live_chip_tool_running">Ejecutando</string>
+    <string name="agent_live_chip_waiting_approval">¿Permitir?</string>
+    <string name="agent_live_chip_stopping">Deteniendo</string>
 
     <!-- Onboarding Preferences -->
     <string name="ui_onboard_done_advanced_entry">Permisos y reglas de ejecución</string>

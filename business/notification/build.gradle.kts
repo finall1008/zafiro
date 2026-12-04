@@ -23,7 +23,7 @@ android {
 
 dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-    api("androidx.core:core:1.15.0")
+    api("androidx.core:core:1.17.0")
     api(project(":business:api"))
     implementation(project(":business:permission"))
     implementation(project(":libs:logging"))

@@ -561,7 +561,7 @@
     <string name="ui_settings_floating_ball_submerged_offset">عمق الانكماش عند الحافة</string>
     <string name="ui_settings_floating_ball_submerged_offset_summary">المسافة التي تنكمش بها داخل حافة الشاشة عند التوقف</string>
     <string name="ui_settings_general_resident_notification">إشعار دائم</string>
-    <string name="ui_settings_general_resident_notification_summary">عرض الحالة المباشرة ومداخل التحكم في شريط الإشعارات</string>
+    <string name="ui_settings_general_resident_notification_summary">يُبقي الوكيل نشطًا في الخلفية؛ تظهر حالة التشغيل في إشعار منفصل</string>
     <string name="ui_settings_general_turn_notification">تنبيه أحداث الجولة</string>
     <string name="ui_settings_general_turn_notification_summary">إرسال إشعار فوري عند اكتمال الجولة أو عند الحاجة إلى موافقة</string>
     <string name="ui_settings_general_language">اللغة</string>
@@ -696,6 +696,12 @@
     <string name="agent_resident_action_approve">سماح</string>
     <string name="agent_resident_action_decline">رفض</string>
     <string name="agent_resident_body_matched_pattern">طابقت %1$s</string>
+    <string name="agent_resident_keepalive_body">Zafiro في وضع الاستعداد في الخلفية</string>
+    <string name="agent_live_chip_thinking">يفكر</string>
+    <string name="agent_live_chip_generating">يرد</string>
+    <string name="agent_live_chip_tool_running">قيد التنفيذ</string>
+    <string name="agent_live_chip_waiting_approval">سماح؟</string>
+    <string name="agent_live_chip_stopping">إيقاف…</string>
 
     <!-- Onboarding Preferences -->
     <string name="ui_onboard_done_advanced_entry">الأذونات وقواعد التنفيذ</string>

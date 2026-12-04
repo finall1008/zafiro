@@ -27,12 +27,22 @@ enum class AppNotificationChannel(
     ),
 
     /**
-     * 常驻状态通道：用于前台服务、Agent 后台/常驻状态。
+     * 常驻状态通道：用于常驻保活的前台服务。
      * 重要性为 [NotificationManager.IMPORTANCE_LOW]，静默展示在通知抽屉中，不弹横幅、不产生声音干扰。
      */
     Resident(
         id = "zafiro_resident_v2",
         channelNameResId = R.string.notification_channel_resident,
+        importance = NotificationManager.IMPORTANCE_LOW,
+    ),
+
+    /**
+     * 运行中通道：Agent 运行期间的状态通知，申请提升为 Android 16 Live Update。
+     * 静默展示，不弹横幅、不出声。
+     */
+    Live(
+        id = "zafiro_live",
+        channelNameResId = R.string.notification_channel_live,
         importance = NotificationManager.IMPORTANCE_LOW,
     );
 }

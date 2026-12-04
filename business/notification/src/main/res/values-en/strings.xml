@@ -2,4 +2,5 @@
 <resources>
     <string name="notification_channel_alerts">Alerts</string>
     <string name="notification_channel_resident">Resident Status</string>
+    <string name="notification_channel_live">Running status</string>
 </resources>

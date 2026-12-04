@@ -17,17 +17,14 @@ import com.niki914.logging.Logger
 import com.niki914.store.HostApp
 import com.niki914.store.XIpcStoreRepository
 import com.niki914.zafiro.api.Agent
-import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.AgentManager
 import com.niki914.zafiro.api.TurnStart
 import com.niki914.zafiro.api.telemetry.Metrics
 import com.niki914.zafiro.api.model.AgentState
-import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.api.model.TurnFailureCode
 import com.niki914.zafiro.api.model.isRunning
 import com.niki914.zafiro.app.MainActivity
 import com.niki914.zafiro.app.notification.ResidentNotificationBuilder
-import com.niki914.zafiro.app.notification.ResidentNotificationManager
 import com.niki914.zafiro.app.notification.TurnNotificationManager
 import com.niki914.zafiro.business.notification.NotificationChannelManager
 import com.niki914.zafiro.business.permission.Permission
@@ -60,36 +57,16 @@ class AgentRuntimeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        instance = this
-        val initialNotification = ResidentNotificationBuilder.build(
-            context = this,
-            channelManager = notificationChannelManager,
-            status = agentControl.status.value,
+        startForeground(
+            ResidentNotificationBuilder.NOTIFICATION_ID,
+            ResidentNotificationBuilder.build(this, notificationChannelManager),
         )
-        startForeground(ResidentNotificationBuilder.NOTIFICATION_ID, initialNotification)
-        observeStatus()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ResidentNotificationBuilder.ACTION_STOP -> {
-                Logger.i(LOG_TAG, "Resident notification: Stop clicked")
-                agentControl.stop()
-            }
-
-            ResidentNotificationBuilder.ACTION_APPROVE -> {
-                Logger.i(LOG_TAG, "Resident notification: Approve clicked")
-                ResidentNotificationManager.resolveApproval(ApprovalDecision.Allow)
-            }
-
-            ResidentNotificationBuilder.ACTION_DECLINE -> {
-                Logger.i(LOG_TAG, "Resident notification: Decline clicked")
-                ResidentNotificationManager.resolveApproval(ApprovalDecision.Deny)
-            }
-
             ACTION_START_RESIDENT -> {
                 isResidentRequested = true
-                updateResidentNotification()
             }
 
             ACTION_STOP_RESIDENT -> {
@@ -119,8 +96,6 @@ class AgentRuntimeService : Service() {
     }
 
     override fun onDestroy() {
-        instance = null
-        statusJob?.cancel()
         activeTurn.getAndSet(null)?.job?.cancel()
         scope.cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -128,13 +103,11 @@ class AgentRuntimeService : Service() {
     }
 
     private val agentManager: AgentManager get() = requireService()
-    private val agentControl: AgentControl get() = requireService()
     private val notificationChannelManager: NotificationChannelManager get() = requireService()
     private val permissionManager: PermissionManager get() = requireService()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val activeTurn = AtomicReference<ActiveTurn?>(null)
     private var currentHostAgent: Agent? = null
-    private var statusJob: Job? = null
     private var boundClientsCount = 0
     private var isResidentRequested = false
 
@@ -152,30 +125,6 @@ class AgentRuntimeService : Service() {
         private const val STORE_CHANNEL_ID = "nexus_xservice_default_channel"
         private const val STORE_CHANNEL_NAME = "Zafiro"
 
-        private var instance: AgentRuntimeService? = null
-
-        fun notifyUpdate() {
-            instance?.updateResidentNotification()
-        }
-    }
-
-    fun updateResidentNotification() {
-        val status = agentControl.status.value
-        val notification = ResidentNotificationBuilder.build(
-            context = this,
-            channelManager = notificationChannelManager,
-            status = status,
-        )
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(ResidentNotificationBuilder.NOTIFICATION_ID, notification)
-    }
-
-    private fun observeStatus() {
-        statusJob = scope.launch {
-            agentControl.status.collect {
-                updateResidentNotification()
-            }
-        }
     }
 
     private inner class StubImpl : IAgentRuntimeService.Stub() {
