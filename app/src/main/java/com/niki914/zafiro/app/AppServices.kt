@@ -23,6 +23,8 @@ import com.niki914.zafiro.business.permission.PermissionManagerImpl
 import com.niki914.zafiro.app.screen.AppScreens
 import com.niki914.zafiro.business.remote.TelemetryImpl
 import com.niki914.zafiro.app.env.AndroidDeviceStateProvider
+import com.niki914.zafiro.app.schedule.ScheduledTaskManager
+import com.niki914.zafiro.schedule.ScheduledTaskService
 import com.niki914.zafiro.envcontext.DeviceStateProvider
 import com.niki914.zafiro.mcp.service.McpServiceImpl
 import com.niki914.zafiro.mod.feat.ZafiroAccessibilityService
@@ -70,6 +72,9 @@ object AppServices {
         // 附件落地（SAF uri → 真实路径 + 全局文件访问权）：自持 PermissionManager，零构造参数
         installService<FilesService>(FilesServiceImpl())
         installService<NotificationChannelManager>(NotificationChannelManagerImpl(application))
+
+        // 定时任务：存储与闹钟在 app 侧，agent 的 schedule_task 工具经注册表取用
+        installService<ScheduledTaskService>(ScheduledTaskManager(application))
 
         // 本地配置读取口：给 app 以外的模块按需取用
         installService<XSettings>(XSettingsImpl)

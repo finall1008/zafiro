@@ -1,0 +1,222 @@
+package com.niki914.zafiro.app.schedule
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import com.niki914.logging.Logger
+import com.niki914.zafiro.api.AgentManager
+import com.niki914.zafiro.api.model.ConversationId
+import com.niki914.zafiro.app.conversation.ConversationRepo
+import com.niki914.zafiro.schedule.ScheduledTask
+import com.niki914.zafiro.schedule.ScheduledTaskService
+import com.niki914.zafiro.service.requireService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.util.UUID
+
+/**
+ * 定时任务：JSON 文件存储 + AlarmManager 调度 + 到点后新建后台会话执行。
+ *
+ * 每个启用的任务只挂一个「下一次」闹钟；触发后先算并挂上再下一次，再派发本次，
+ * 所以派发失败不会断掉后续调度。开机、升级、改时区后由 [ScheduledTaskBootReceiver] 全部重挂，
+ * 进程启动时 [App] 也会重挂一次（闹钟在应用被强行停止后会被系统清掉）。
+ */
+class ScheduledTaskManager(private val context: Context) : ScheduledTaskService {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lock = Mutex()
+    private val file = File(context.filesDir, FILE_NAME)
+    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
+    private val serializer = ListSerializer(ScheduledTask.serializer())
+    private val alarmManager = context.getSystemService(AlarmManager::class.java)
+
+    override suspend fun list(): List<ScheduledTask> = lock.withLock { read() }
+
+    override suspend fun create(name: String, prompt: String, time: String, days: List<Int>): ScheduledTask =
+        lock.withLock {
+            val now = System.currentTimeMillis()
+            val task = ScheduledTask(
+                id = UUID.randomUUID().toString().take(8),
+                name = name,
+                prompt = prompt,
+                time = time,
+                days = days.distinct().sorted(),
+                createdAt = now,
+            ).withNextRun(now)
+            write(read() + task)
+            arm(task)
+            Logger.i(LOG_TAG, "created id=${task.id} time=${task.time} days=${task.days} next=${task.nextRunAt}")
+            task
+        }
+
+    override suspend fun update(
+        id: String,
+        name: String?,
+        prompt: String?,
+        time: String?,
+        days: List<Int>?,
+        enabled: Boolean?,
+    ): ScheduledTask? = lock.withLock {
+        val tasks = read()
+        val current = tasks.firstOrNull { it.id == id } ?: return@withLock null
+        val updated = current.copy(
+            name = name ?: current.name,
+            prompt = prompt ?: current.prompt,
+            time = time ?: current.time,
+            days = days?.distinct()?.sorted() ?: current.days,
+            enabled = enabled ?: current.enabled,
+        ).withNextRun(System.currentTimeMillis())
+        write(tasks.map { if (it.id == id) updated else it })
+        cancel(id)
+        arm(updated)
+        updated
+    }
+
+    override suspend fun delete(id: String): Boolean = lock.withLock {
+        val tasks = read()
+        if (tasks.none { it.id == id }) return@withLock false
+        write(tasks.filterNot { it.id == id })
+        cancel(id)
+        true
+    }
+
+    override suspend fun runNow(id: String): String? {
+        val task = lock.withLock { read().firstOrNull { it.id == id } } ?: return null
+        return dispatch(task)
+    }
+
+    override fun exactAlarmsAllowed(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+
+    /** 闹钟触发：先挂下一次，再派发本次。 */
+    suspend fun fire(id: String) {
+        val task = lock.withLock {
+            val tasks = read()
+            val current = tasks.firstOrNull { it.id == id }
+            if (current == null || !current.enabled) {
+                Logger.i(LOG_TAG, "fire skipped id=$id exists=${current != null}")
+                return@withLock null
+            }
+            val next = current.withNextRun(System.currentTimeMillis() + MIN_GAP_MS)
+            write(tasks.map { if (it.id == id) next else it })
+            arm(next)
+            next
+        } ?: return
+        val conversationId = dispatch(task)
+        lock.withLock {
+            val tasks = read()
+            write(tasks.map {
+                if (it.id == id) it.copy(lastRunAt = System.currentTimeMillis(), lastConversationId = conversationId) else it
+            })
+        }
+    }
+
+    /** 重挂全部启用任务（开机、升级、时区变化、进程启动）。 */
+    fun rearmAllAsync() {
+        scope.launch {
+            lock.withLock {
+                val now = System.currentTimeMillis()
+                val tasks = read().map { it.withNextRun(now) }
+                write(tasks)
+                tasks.forEach { cancel(it.id); arm(it) }
+                Logger.i(LOG_TAG, "rearmed count=${tasks.count { it.enabled }} exact=${exactAlarmsAllowed()}")
+            }
+        }
+    }
+
+    /** 新建会话并在后台启动一轮，返回会话 id；失败返回 null。 */
+    private suspend fun dispatch(task: ScheduledTask): String? {
+        val conversationId = UUID.randomUUID().toString()
+        val created = runCatching {
+            ConversationRepo.createConversation(id = conversationId, firstUserInput = task.prompt, title = task.name)
+        }
+        if (created.isFailure) {
+            Logger.w(LOG_TAG, "dispatch create conversation failed id=${task.id} reason=${created.exceptionOrNull()?.message}")
+            return null
+        }
+        val agent = requireService<AgentManager>().createTaskAgent(isPersistent = true)
+        agent.load(ConversationId(conversationId))
+        agent.updateDraft { it.copy(text = task.prompt, images = emptyList(), files = emptyList()) }
+        val result = agent.stream()
+        Logger.i(LOG_TAG, "dispatched id=${task.id} conversation=$conversationId result=$result")
+        return conversationId
+    }
+
+    private fun arm(task: ScheduledTask) {
+        if (!task.enabled) return
+        val at = task.nextRunAt ?: return
+        val pending = pendingIntent(task.id, create = true) ?: return
+        if (exactAlarmsAllowed()) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        }
+    }
+
+    private fun cancel(id: String) {
+        pendingIntent(id, create = false)?.let {
+            alarmManager.cancel(it)
+            it.cancel()
+        }
+    }
+
+    private fun pendingIntent(id: String, create: Boolean): PendingIntent? {
+        val intent = Intent(context, ScheduledTaskReceiver::class.java)
+            .setAction(ScheduledTaskReceiver.ACTION_FIRE)
+            .setData(android.net.Uri.parse("zafiro-schedule://$id"))
+            .putExtra(ScheduledTaskReceiver.EXTRA_ID, id)
+        val flags = PendingIntent.FLAG_IMMUTABLE or
+                if (create) PendingIntent.FLAG_UPDATE_CURRENT else PendingIntent.FLAG_NO_CREATE
+        return PendingIntent.getBroadcast(context, 0, intent, flags)
+    }
+
+    private fun read(): List<ScheduledTask> =
+        if (!file.exists()) emptyList() else runCatching { json.decodeFromString(serializer, file.readText()) }
+            .onFailure { Logger.w(LOG_TAG, "read failed reason=${it.message}") }
+            .getOrDefault(emptyList())
+
+    private fun write(tasks: List<ScheduledTask>) {
+        val tmp = File(file.parentFile, "$FILE_NAME.tmp")
+        tmp.writeText(json.encodeToString(serializer, tasks))
+        if (!tmp.renameTo(file)) {
+            file.writeText(tmp.readText())
+            tmp.delete()
+        }
+    }
+
+    private fun ScheduledTask.withNextRun(afterMs: Long): ScheduledTask =
+        copy(nextRunAt = if (enabled) nextRun(time, days, afterMs) else null)
+
+    companion object {
+        private const val LOG_TAG = "niki914_zafiro_ScheduledTasks"
+        private const val FILE_NAME = "scheduled_tasks.json"
+
+        /** 触发后计算下一次时跳过的最小间隔，避免闹钟略早触发时把同一时刻又排一遍。 */
+        private const val MIN_GAP_MS = 60_000L
+
+        /** 严格晚于 [afterMs] 的下一个匹配时刻。[days] 为空表示每天。 */
+        fun nextRun(time: String, days: List<Int>, afterMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long {
+            val target = LocalTime.parse(time)
+            val after = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(afterMs), zone)
+            var candidate = after.with(target).withSecond(0).withNano(0)
+            repeat(8) {
+                val matchesDay = days.isEmpty() || candidate.dayOfWeek.value in days
+                if (matchesDay && candidate.isAfter(after)) return candidate.toInstant().toEpochMilli()
+                candidate = candidate.plusDays(1).with(target)
+            }
+            error("no matching day for days=$days")
+        }
+    }
+}

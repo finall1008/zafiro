@@ -7,6 +7,7 @@ import com.niki914.zafiro.chat.agentic.buildin.impl.MemoryBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.NotifyBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.OpenBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.PyMetaToolsBuiltin
+import com.niki914.zafiro.chat.agentic.buildin.impl.ScheduleTaskBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.ScreenOperationBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.ScreensBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.ScreenshotBuiltin
@@ -30,6 +31,7 @@ class BuiltinToolRegistry(
                 PyMetaToolsBuiltin(),
                 MemoryBuiltin(),
                 NotifyBuiltin(),
+                ScheduleTaskBuiltin(),
                 LoadSkillBuiltin(),
                 ShellBuiltin(),
                 SshBuiltin(),

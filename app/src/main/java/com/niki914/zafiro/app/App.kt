@@ -9,8 +9,11 @@ import com.niki914.xposed.api.util.ContextProvider
 import com.niki914.zafiro.app.conversation.ConversationRepo
 import com.niki914.zafiro.app.crash.CrashRecorder
 import com.niki914.zafiro.app.debug.DebugLogFile
+import com.niki914.zafiro.app.schedule.ScheduledTaskManager
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.runtime.createAppRuntimeBridge
+import com.niki914.zafiro.schedule.ScheduledTaskService
+import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.settings.RuntimeEnvironment
 import java.io.File
 
@@ -31,6 +34,8 @@ class App : Application() {
 
         AppServices.install(this)
         AppStartup.start(this)
+        // 应用被强行停止后系统会清掉闹钟：每次主进程启动都重挂定时任务
+        (findService<ScheduledTaskService>() as? ScheduledTaskManager)?.rearmAllAsync()
 
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         DynamicColors.applyToActivitiesIfAvailable(this)
