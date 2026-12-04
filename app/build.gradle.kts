@@ -62,7 +62,10 @@ android {
             )
         }
         debug {
-            applicationIdSuffix = ".debug"
+            // -Pzafiro.sameAppId=true：用正式包名构建 debug 包，便于在关闭签名校验的设备上覆盖安装
+            if (project.findProperty("zafiro.sameAppId") != "true") {
+                applicationIdSuffix = ".debug"
+            }
             ndk {
                 abiFilters += "x86_64"   // 模拟器调试
             }
