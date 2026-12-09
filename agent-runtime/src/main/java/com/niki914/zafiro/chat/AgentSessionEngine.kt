@@ -51,6 +51,11 @@ class AgentSessionEngine {
     companion object {
         const val LOG_TAG = "niki914_zafiro_AgentSessionEngine"
         const val NO_IDLE_TIMEOUT_SECONDS = Long.MAX_VALUE / 1000
+
+        /** OkHttp 读间隔不设限（0）：上游可能在输出途中停顿较久且不发任何字节，
+         *  卡死判定只交给用户可配的空闲超时，不在传输层另设一道固定上限。 */
+        const val NO_READ_TIMEOUT_SECONDS = 0L
+
         private const val STEERING_IMAGE_MIME = "image/jpeg"
     }
 

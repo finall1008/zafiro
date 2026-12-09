@@ -231,6 +231,7 @@ internal class OkiaSessionAssembler(
             hooks += envContextInjectionHook
             hooks += maskingHook
             idleTimeoutSeconds = config.idleTimeoutSeconds ?: AgentSessionEngine.NO_IDLE_TIMEOUT_SECONDS
+            readTimeoutSeconds = AgentSessionEngine.NO_READ_TIMEOUT_SECONDS
             retryPolicy = RetryPolicy(maxAttempts = config.retryMaxAttempts)
             maxTokens = config.maxTokens
             toolRegistry = this@OkiaSessionAssembler.toolRegistry
@@ -294,6 +295,7 @@ internal class OkiaSessionAssembler(
             model = config.model
             headers = sessionHeaders
             idleTimeoutSeconds = config.idleTimeoutSeconds ?: AgentSessionEngine.NO_IDLE_TIMEOUT_SECONDS
+            readTimeoutSeconds = AgentSessionEngine.NO_READ_TIMEOUT_SECONDS
             retryPolicy = RetryPolicy(maxAttempts = config.retryMaxAttempts)
             maxTokens = config.maxTokens
             thinkingLevel = config.thinkingLevel
