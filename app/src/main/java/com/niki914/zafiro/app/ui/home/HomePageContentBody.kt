@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -63,6 +64,7 @@ import com.niki914.zafiro.app.ui.home.composer.attach.GrantingTakePicture
 import com.niki914.zafiro.app.ui.home.composer.attach.HomeAttachmentSheet
 import com.niki914.zafiro.app.ui.home.composer.attach.createCameraTarget
 import com.niki914.zafiro.app.ui.home.composer.attach.isImportableImage
+import com.niki914.zafiro.app.ui.home.composer.queued.HomeQueuedInputs
 import com.niki914.zafiro.app.ui.home.composer.suggestion.HomeComposerSuggestionOverlay
 import com.niki914.zafiro.app.ui.home.composer.suggestion.SlashFuzzyMatcher
 import com.niki914.zafiro.app.ui.home.composer.suggestion.SlashSuggestion
@@ -321,20 +323,31 @@ internal fun HomePageContentBody(
                 }
             }
 
-            if (pendingImages.isNotEmpty() || pendingFiles.isNotEmpty()) {
-                HomeChatAttachmentRow(
-                    images = pendingImages,
-                    files = pendingFiles,
-                    cardSize = 60.dp,
-                    cornerRadius = 18.dp,
-                    onRemoveImage = onRemoveImage,
-                    onRemoveFile = onRemoveFile,
+            val hasPendingAttachments = pendingImages.isNotEmpty() || pendingFiles.isNotEmpty()
+            if (uiState.queuedInputs.isNotEmpty() || hasPendingAttachments) {
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(start = 20.dp, end = 20.dp)
                         .fillMaxWidth()
                         .padding(bottom = composerBottomPadding + composerHeight.value + 8.dp),
-                )
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (uiState.queuedInputs.isNotEmpty()) {
+                        HomeQueuedInputs(inputs = uiState.queuedInputs)
+                    }
+                    if (hasPendingAttachments) {
+                        HomeChatAttachmentRow(
+                            images = pendingImages,
+                            files = pendingFiles,
+                            cardSize = 60.dp,
+                            cornerRadius = 18.dp,
+                            onRemoveImage = onRemoveImage,
+                            onRemoveFile = onRemoveFile,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
 
             HomeComposerSuggestionOverlay(
@@ -364,6 +377,7 @@ internal fun HomePageContentBody(
                 onSendClick = onSendClick,
                 onStopClick = onStopClick,
                 isGenerating = uiState.isGenerating,
+                hasAttachments = pendingImages.isNotEmpty() || pendingFiles.isNotEmpty(),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onFocusChanged { focusState ->

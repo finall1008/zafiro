@@ -427,7 +427,14 @@ class HomeChatViewModel internal constructor(
         agentObserveJob = viewModelScope.launch {
             launch {
                 targetAgent.status.collect { status ->
+                    val settled = currentState.isGenerating && !status.isRunning
                     updateState { copy(isGenerating = status.isRunning) }
+                    if (settled) adoptReturnedDraft(targetAgent)
+                }
+            }
+            launch {
+                targetAgent.queuedInputs.collect { queued ->
+                    updateState { copy(queuedInputs = queued.map { it.toHomeQueuedInput() }) }
                 }
             }
             launch {
@@ -729,6 +736,15 @@ class HomeChatViewModel internal constructor(
             .onFailure { Logger.w(LOG_TAG, "camera temp file delete failed path=$path") }
     }
 
+    /**
+     * 回合收尾时，没来得及注入的插话会被 Agent 退回草稿。输入框文本以本类为准、
+     * 平时只单向推给 `draft`，这里是唯一的读回点：只在回合结束那一刻对一次。
+     */
+    private fun adoptReturnedDraft(target: Agent) {
+        val text = target.draft.value.text
+        if (text != currentState.input) onInputChanged(text)
+    }
+
     private fun clearInputDraft() {
         draftDebouncer.cancel()
         agent.updateDraft { it.copy(text = "") }
@@ -748,6 +764,13 @@ class HomeChatViewModel internal constructor(
             currentState.pendingImages.isNotEmpty() || currentState.pendingFiles.isNotEmpty()
         if (trimmedInput.isEmpty() && !hasAttachments) {
             sendEffect(HomeChatEffect.EmptyInputAttempted)
+            return
+        }
+
+        if (currentState.isGenerating) {
+            // 生成中：斜杠命令不插话（留在输入框），其余作为插话排队
+            if (!hasAttachments && BuiltinSlashCommand.find(trimmedInput) != null) return
+            steerCurrentInput(trimmedInput)
             return
         }
 
@@ -803,6 +826,20 @@ class HomeChatViewModel internal constructor(
                 expandedActionSource = null,
             )
         }
+    }
+
+    /** 生成中发送 = 插话：排进当前回合，引擎在下一个安全边界注入。被拒（停止中 / 收尾中）时输入框不动。 */
+    private suspend fun steerCurrentInput(trimmedInput: String) {
+        val expandedInput = expandQuickPrompts(trimmedInput, configDependencies.loadQuickPrompts())
+        agent.updateDraft { it.copy(text = expandedInput) }
+        agent.draft.first { draft -> draft.images.none { it is DraftImage.Pending } }
+        val result = agent.steer()
+        Logger.i(LOG_TAG, "steer result=$result")
+        if (result != TurnStart.Started) {
+            agent.updateDraft { it.copy(text = currentState.input) }
+            return
+        }
+        clearInputDraft()
     }
 
     private suspend fun stopGenerating() {

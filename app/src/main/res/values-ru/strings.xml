@@ -52,6 +52,8 @@
     <string name="ui_virtual_display_terminate_message">Виртуальный экран этого диалога и запущенные в нём приложения будут закрыты.</string>
     <string name="ui_virtual_display_requires_conversation">Сначала начните диалог</string>
     <string name="ui_home_input_placeholder">Введите сообщение…</string>
+    <string name="ui_home_steering_queued">В очереди, отправится после текущего шага</string>
+    <string name="ui_home_steering_attachments">Вложений: %1$d</string>
     <string name="ui_home_conversation_compacted">Диалог сжат</string>
     <string name="ui_home_conversation_compacting">Сжатие</string>
     <string name="ui_tool_status_called">Вызван</string>

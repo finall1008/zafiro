@@ -18,6 +18,7 @@ import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.ConversationTurn
 import com.niki914.zafiro.api.model.Draft
+import com.niki914.zafiro.api.model.QueuedInput
 import com.niki914.zafiro.api.model.DraftImage
 import com.niki914.zafiro.api.model.TurnBlock
 import com.niki914.zafiro.api.model.TurnOutcome
@@ -91,8 +92,11 @@ internal class FakeHomeAgent(private val store: FakeHomeConversationStore) : Age
     override val conversation: StateFlow<Conversation> = mutableConversation.asStateFlow()
     override val contextUsage: StateFlow<ContextUsage?> = mutableContextUsage.asStateFlow()
     override val status: StateFlow<AgentState> = mutableStatus.asStateFlow()
+    override val queuedInputs: StateFlow<List<QueuedInput>> = MutableStateFlow(emptyList())
 
     var streamResult = TurnStart.Started
+
+    override fun steer(): TurnStart = TurnStart.Busy
 
     /** 发起回合时写入的正文块文本；null = 不写（思考块下标从 0 起的空回合）。 */
     var streamText: String? = "answer"

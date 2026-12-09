@@ -57,6 +57,8 @@
     <string name="ui_virtual_display_terminate_message">نمایشگر مجازی متصل به این گفتگو و برنامه‌های در حال اجرا بسته می‌شوند.</string>
     <string name="ui_virtual_display_requires_conversation">لطفاً ابتدا یک گفتگو شروع کنید</string>
     <string name="ui_home_input_placeholder">پیام بنویسید…</string>
+    <string name="ui_home_steering_queued">در صف، پس از پایان مرحلهٔ فعلی ارسال می‌شود</string>
+    <string name="ui_home_steering_attachments">%1$d پیوست</string>
     <string name="ui_home_conversation_compacted">گفتگو فشرده شد</string>
     <string name="ui_home_conversation_compacting">در حال فشرده‌سازی</string>
     <string name="ui_tool_status_called">فراخوانده شد</string>

@@ -44,6 +44,7 @@ interface Okia {
     // 终态由 sealed TurnResult 承载（Completed / Failed / Aborted / IdleTimeout），
     // 失败不抛异常；onEvent 承担流式中间过程。
     // images：附件图片（路径引用），与 text 同属一条 User 消息内容块。
+    // 回合进行中的追加输入不走 send：经 options.steering 在安全边界注入同一回合。
     suspend fun send(
         text: String,
         images: List<ContentBlock.Image> = emptyList(),

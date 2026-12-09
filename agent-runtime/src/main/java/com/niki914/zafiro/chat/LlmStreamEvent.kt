@@ -69,6 +69,12 @@ sealed interface LlmStreamEvent {
         val reason: String,
     ) : LlmStreamEvent
 
+    /**
+     * 回合内插话已注入：排队中最早的一条插话进入会话，之后的事件属于它开启的新回合。
+     * 不带内容：插话原文由发起方（排队者）按 FIFO 对应。
+     */
+    data object SteeringInjected : LlmStreamEvent
+
     /** 回合正常结束（纯终态标记；显示文本一律以 TextDelta 累积为准）。 */
     data object Completed : LlmStreamEvent
 }

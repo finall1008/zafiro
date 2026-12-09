@@ -206,6 +206,32 @@ class AgentImplTest {
     }
 
     @Test
+    fun steer_withoutRunningRound_isRejectedAndKeepsDraft() {
+        agent.updateDraft { it.copy(text = "wait") }
+
+        assertEquals(TurnStart.Busy, agent.steer())
+        assertEquals("wait", agent.draft.value.text)
+    }
+
+    @Test
+    fun steer_notInjectedBeforeStop_returnsToDraftAheadOfNewText() = runBlocking {
+        val round = openStalledRound()
+        try {
+            round.updateDraft { it.copy(text = "use v2") }
+            assertEquals(TurnStart.Started, round.steer())
+            round.updateDraft { it.copy(text = "typing") }
+
+            round.stop()
+            awaitInterrupted(round)
+
+            assertEquals("use v2\n\ntyping", round.draft.value.text)
+        } finally {
+            round.release()
+            RuntimeEnvironment.clearForTest()
+        }
+    }
+
+    @Test
     fun stop_whenIdle_isNoOp() {
         agent.stop()
         assertEquals(AgentState.Idle(), agent.status.value)
@@ -486,6 +512,30 @@ class AgentImplTest {
             ServiceRegistry.clearForTest()
             throw throwable
         }
+    }
+
+    /** 回合卡在读配置上（引擎尚未取过插话），插话只能停在队列里。 */
+    private fun openStalledRound(): AgentImpl {
+        val gateway = object : RuntimeSettingsGateway by StubRuntimeSettingsGateway() {
+            override suspend fun readLlmConfig(agentId: String, configId: String?): RuntimeLlmConfig =
+                suspendCancellableCoroutine { }
+        }
+        RuntimeEnvironment.install(
+            RuntimeBridge(
+                settings = gateway,
+                host = object : RuntimeHostGateway {
+                    override suspend fun postNotification(
+                        title: String,
+                        content: String,
+                        uri: String?,
+                    ): Boolean = true
+                },
+            ),
+        )
+        val local = AgentImpl(isPersistent = false)
+        local.updateDraft { it.copy(text = "please run") }
+        check(local.stream() == TurnStart.Started)
+        return local
     }
 
     private suspend fun awaitInterrupted(local: AgentImpl): AgentState.Idle {

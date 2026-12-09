@@ -13,6 +13,7 @@ import com.niki914.zafiro.api.model.ContextUsage
 import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.Draft
+import com.niki914.zafiro.api.model.QueuedInput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -105,6 +106,8 @@ class PreemptPreviousTurnTest {
         override val conversation: StateFlow<Conversation> = MutableStateFlow(Conversation())
         override val contextUsage: StateFlow<ContextUsage?> = MutableStateFlow(null)
         override val draft: StateFlow<Draft> = MutableStateFlow(Draft())
+        override val queuedInputs: StateFlow<List<QueuedInput>> = MutableStateFlow(emptyList())
+        override fun steer(): TurnStart = TurnStart.Busy
         override fun updateDraft(transform: (Draft) -> Draft) = Unit
         override fun clearDraft() = Unit
         override suspend fun load(id: ConversationId) = Unit

@@ -184,6 +184,9 @@ internal object ConversationReducer {
                 state.withTurn(turnIndex, turn.replaceRetrying(turnIndex, event))
 
             LlmStreamEvent.Completed -> state
+
+            // 插话的新回合由发起方带着原文 startTurn（本事件不带内容）
+            LlmStreamEvent.SteeringInjected -> state
         }
     }
 

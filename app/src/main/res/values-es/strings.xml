@@ -57,6 +57,8 @@
     <string name="ui_virtual_display_terminate_message">Esto cerrará la pantalla virtual vinculada a esta conversación y detendrá las apps en ejecución.</string>
     <string name="ui_virtual_display_requires_conversation">Inicia una conversación primero</string>
     <string name="ui_home_input_placeholder">Escriba un mensaje…</string>
+    <string name="ui_home_steering_queued">En cola, se enviará al terminar el paso actual</string>
+    <string name="ui_home_steering_attachments">Adjuntos: %1$d</string>
     <string name="ui_home_conversation_compacted">Conversación compactada</string>
     <string name="ui_home_conversation_compacting">Compactando</string>
     <string name="ui_tool_status_called">Llamado</string>

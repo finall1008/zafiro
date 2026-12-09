@@ -105,6 +105,9 @@ internal class RealAgentLoop : AgentLoop {
         val history = baseHistory.toMutableList()
 
         while (true) {
+            // 插话边界①：每次模型请求之前（工具结果已全部提交，不打断流式输出）
+            injectSteering(request, onEvent, history, closing = false)
+
             // 段执行（含回合层段首重试）；Finished = 回合终态已内部处理
             val assistant = when (val outcome = runSegment(request, onEvent, history)) {
                 is SegmentOutcome.Finished -> return outcome.result
@@ -134,6 +137,13 @@ internal class RealAgentLoop : AgentLoop {
                 continue
             }
 
+            // 插话边界②：模型本要正常结束回合。有排队的插话 → 注入后继续；
+            // 没有 → 来源在同一步关闭入口，回合结束。Length（输出被截断）不注入：
+            // 截断要作为终态报给用户，排队的插话由下游退回
+            if (assistant.stopReason != StopReason.Length &&
+                injectSteering(request, onEvent, history, closing = true)
+            ) continue
+
             val reason = when (assistant.stopReason) {
                 StopReason.Length -> CompletionReason.Length
                 else -> CompletionReason.Stop
@@ -141,6 +151,24 @@ internal class RealAgentLoop : AgentLoop {
             onEvent(TurnEvent.TurnCompleted(assistant))
             return TurnResult.Completed(reason)
         }
+    }
+
+    /**
+     * 取走排队的插话：提交进会话树、同步进累积历史、逐条发 SteeringInjected。
+     * 返回是否注入了消息。
+     */
+    private suspend fun injectSteering(
+        request: LoopRequest,
+        onEvent: suspend (TurnEvent) -> Unit,
+        history: MutableList<Message>,
+        closing: Boolean,
+    ): Boolean {
+        val messages = request.steering?.poll(closing).orEmpty()
+        if (messages.isEmpty()) return false
+        request.onCommit(messages)
+        history += messages
+        messages.forEach { onEvent(TurnEvent.SteeringInjected(it)) }
+        return true
     }
 
     /**

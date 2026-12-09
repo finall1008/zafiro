@@ -57,6 +57,8 @@
     <string name="ui_virtual_display_terminate_message">This closes the virtual display bound to this conversation and stops apps running in it.</string>
     <string name="ui_virtual_display_requires_conversation">Please start a conversation first</string>
     <string name="ui_home_input_placeholder">Type a message…</string>
+    <string name="ui_home_steering_queued">Queued, sends after the current step</string>
+    <string name="ui_home_steering_attachments">Attachments: %1$d</string>
     <string name="ui_home_conversation_compacted">Conversation compacted</string>
     <string name="ui_home_conversation_compacting">Compacting</string>
     <string name="ui_tool_status_called">Called</string>

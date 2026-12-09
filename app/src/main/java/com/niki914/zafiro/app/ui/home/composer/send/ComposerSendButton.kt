@@ -20,7 +20,8 @@ import com.niki914.zafiro.app.ui.home.composer.drawContextRingOverlay
 
 @Composable
 internal fun ComposerSendButton(
-    isGenerating: Boolean,
+    /** 生成中且输入框为空：显示停止；生成中有内容时仍是发送（插话）。 */
+    showStop: Boolean,
     contextProgress: Float?,
     onSendClick: () -> Unit,
     onStopClick: () -> Unit,
@@ -37,13 +38,13 @@ internal fun ComposerSendButton(
 
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         ZafiroActionButton(
-            onClick = if (isGenerating) onStopClick else onSendClick,
+            onClick = if (showStop) onStopClick else onSendClick,
             modifier = modifier
                 .offset(x = 6.dp)
                 .then(ringModifier),
             enabled = true,
         ) {
-            if (isGenerating) {
+            if (showStop) {
                 ZafiroLoadingIndicator(
                     modifier = Modifier.clearAndSetSemantics {
                         contentDescription = "Stop Button"

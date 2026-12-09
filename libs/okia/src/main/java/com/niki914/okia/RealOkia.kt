@@ -305,6 +305,7 @@ internal class RealOkia(
             retryPolicy = cfg.retryPolicy,
             repetitionConfig = cfg.repetitionConfig,
             requestLogger = cfg.requestLogger,
+            steering = options?.steering,
             onCommit = { messages ->
                 tree.appendAll(messages)
                 live = null
@@ -330,6 +331,7 @@ internal class RealOkia(
             is TurnEvent.ToolSucceeded -> live = event.partial
             is TurnEvent.ToolFailed -> live = event.partial
             is TurnEvent.TurnStarted -> Unit
+            is TurnEvent.SteeringInjected -> Unit
             is TurnEvent.RetryScheduled -> Unit
             is TurnEvent.TurnCompleted,
             is TurnEvent.TurnFailed,

@@ -3,6 +3,7 @@ package com.niki914.okia.event
 import com.niki914.okia.error.LLMError
 import com.niki914.okia.message.AssistantMessage
 import com.niki914.okia.message.ContentBlock
+import com.niki914.okia.message.Message
 import com.niki914.okia.message.ToolCallOutcome
 
 /**
@@ -86,6 +87,12 @@ sealed interface TurnEvent {
         val outcome: ToolCallOutcome,
         val partial: AssistantMessage
     ) : TurnEvent
+
+    /**
+     * 回合内插话已注入：该用户消息已提交进会话树，后续产出回应它。
+     * 每条插话一个事件，顺序即注入顺序。
+     */
+    data class SteeringInjected(val message: Message.User) : TurnEvent
 
     /** 一次重试已排定；attempt 从 1 起。 */
     data class RetryScheduled(

@@ -92,6 +92,8 @@ fun ZafiroChatComposer(
     onStopClick: () -> Unit,
     isGenerating: Boolean,
     modifier: Modifier = Modifier,
+    /** 输入框外的待发送附件；生成中有附件同样算有内容，按钮切成发送（插话）。 */
+    hasAttachments: Boolean = false,
     contextProgress: Float? = null,
     onAttachImageClick: () -> Unit = {},
     onSlashTriggerChange: (SlashTrigger?) -> Unit = {},
@@ -102,6 +104,7 @@ fun ZafiroChatComposer(
     topAmbientAnimating: Boolean = true,
     topContent: (@Composable () -> Unit)? = null,
 ) {
+    val showStop = isGenerating && value.isBlank() && !hasAttachments
     var expandedLatch by remember { mutableStateOf(false) }
     var compactWidth by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -230,7 +233,7 @@ fun ZafiroChatComposer(
                         ) {
                             ComposerAttachButton(onClick = onAttachImageClick)
                             ComposerSendButton(
-                                isGenerating = isGenerating,
+                                showStop = showStop,
                                 contextProgress = contextProgress,
                                 onSendClick = onSendClick,
                                 onStopClick = onStopClick,
@@ -274,7 +277,7 @@ fun ZafiroChatComposer(
                             innerTextField()
                         }
                         ComposerSendButton(
-                            isGenerating = isGenerating,
+                            showStop = showStop,
                             contextProgress = contextProgress,
                             onSendClick = onSendClick,
                             onStopClick = onStopClick,

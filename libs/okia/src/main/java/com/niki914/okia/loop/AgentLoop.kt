@@ -90,5 +90,7 @@ data class LoopRequest(
     val repetitionConfig: RepetitionConfig? = null,
     /** 请求级诊断出口；null = 不打日志。仅用于日志，不参与回合语义。 */
     val requestLogger: RequestLogger? = null,
+    /** 回合内插话来源；null = 不接受插话。 */
+    val steering: SteeringSource? = null,
     val onCommit: suspend (List<Message>) -> Unit
 )

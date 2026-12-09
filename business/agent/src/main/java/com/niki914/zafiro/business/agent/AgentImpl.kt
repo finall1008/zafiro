@@ -17,6 +17,7 @@ import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.Draft
 import com.niki914.zafiro.api.model.DraftImage
+import com.niki914.zafiro.api.model.QueuedInput
 import com.niki914.zafiro.api.model.isRunning
 import com.niki914.zafiro.api.telemetry.Metrics
 import com.niki914.zafiro.business.agent.AgentImpl.Companion.STATUS_TEXT_THROTTLE_MS
@@ -42,7 +43,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -95,6 +99,19 @@ class AgentImpl(
     private var reduced = Reduced(Conversation())
     private var reducedStatus = AgentStateReducer.reset()
 
+    /**
+     * 插话队列。open = 当前回合仍接受插话；pending = 等引擎取走；injecting = 引擎已取走、
+     * 注入事件尚未归约进会话（按 FIFO 与 `SteeringInjected` 事件一一对应）。
+     * 引擎在 loop 协程里取，[steer] 在调用方线程里放，全部经 CAS 更新。
+     */
+    private data class SteerQueue(
+        val open: Boolean = false,
+        val pending: List<QueuedInput> = emptyList(),
+        val injecting: List<QueuedInput> = emptyList(),
+    )
+
+    private val steerQueue = MutableStateFlow(SteerQueue())
+
     override val conversation: StateFlow<Conversation> = conversationFlow.asStateFlow()
     override val draft: StateFlow<Draft> = draftFlow.asStateFlow()
 
@@ -109,6 +126,9 @@ class AgentImpl(
                 ContextUsage(usedTokens = usedTokens, windowTokens = windowTokens)
             }
         }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    override val queuedInputs: StateFlow<List<QueuedInput>> =
+        steerQueue.map { it.injecting + it.pending }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     override val status: StateFlow<AgentState> =
         combine(statusFlow, approvalFlow) { engineState, pending ->
@@ -211,6 +231,7 @@ class AgentImpl(
             ContentBlock.Image(it.path, it.mimeType ?: USER_IMAGE_MIME)
         }
         draftFlow.value = Draft()
+        steerQueue.value = SteerQueue(open = true)
         reducedStatus = AgentStateReducer.startRound()
         emitStatus(reducedStatus.status)
         foldWith(ConversationReducer.startTurn(conversationFlow.value, query, images, files))
@@ -225,8 +246,12 @@ class AgentImpl(
                         LOG_TAG,
                         "round started conversationId=${conversationId.value} queryLength=${query.length}"
                     )
-                    engine.stream(query = query, images = contentImages, files = files)
-                        .collect { event ->
+                    engine.stream(
+                        query = query,
+                        images = contentImages,
+                        files = files,
+                        steering = { closing -> takeSteering(closing) },
+                    ).collect { event ->
                             fold(event)
                         }
                 }.onFailure { throwable ->
@@ -256,9 +281,32 @@ class AgentImpl(
         return TurnStart.Started
     }
 
+    override fun steer(): TurnStart {
+        val draft = draftFlow.value
+        val images = draft.images.filterIsInstance<DraftImage.Ready>().map { it.attachment }
+        if (draft.text.isBlank() && images.isEmpty() && draft.files.isEmpty()) {
+            return TurnStart.DraftEmpty
+        }
+        val input = QueuedInput(text = draft.text, images = images, files = draft.files)
+        var accepted = false
+        steerQueue.update { queue ->
+            accepted = queue.open
+            if (queue.open) queue.copy(pending = queue.pending + input) else queue
+        }
+        if (!accepted) return TurnStart.Busy
+        draftFlow.value = Draft()
+        Logger.i(
+            LOG_TAG,
+            "steer queued textLength=${input.text.length} images=${images.size} files=${input.files.size}"
+        )
+        return TurnStart.Started
+    }
+
     override fun stop() {
         if (!roundActive.value || statusFlow.value is AgentState.Stopping) return
         notifyTurnEnd(roundToken, "stopped")
+        // 停止即关入口：停止中再插话会被拒（草稿留在输入框），已排队的在回合收尾时退回草稿
+        steerQueue.update { it.copy(open = false) }
 
         activeApproval?.result?.complete(ApprovalDecision.Deny)
 
@@ -469,6 +517,8 @@ class AgentImpl(
         }
         roundToken++
         roundActive.value = false
+        // 会话被换走 / 丢弃：排队的插话属于旧会话，直接作废，不退回草稿
+        steerQueue.value = SteerQueue()
         activeApproval?.result?.complete(ApprovalDecision.Deny)
         streamJob?.cancel()
         streamJob = null
@@ -497,7 +547,11 @@ class AgentImpl(
     }
 
     private fun fold(event: LlmStreamEvent) {
-        var next = ConversationReducer.reduce(reduced, event)
+        var next = if (event is LlmStreamEvent.SteeringInjected) {
+            startSteeredTurn()
+        } else {
+            ConversationReducer.reduce(reduced, event)
+        }
         if (event is LlmStreamEvent.Completed || event is LlmStreamEvent.Error) {
             // 回合结束：换成引擎里的最新占用。引擎快照在发事件前已更新，
             // 此刻取到的一定包含本回合刚提交的 usage。
@@ -532,6 +586,59 @@ class AgentImpl(
         }
     }
 
+    /**
+     * 引擎取走插话（[steer] 排队的那份）。只在回合仍开放时交出；closing 且无可交 = 回合
+     * 就此结束，在同一次 CAS 里关入口，此后的 [steer] 返回 Busy，不会落进无人取的队列。
+     */
+    private fun takeSteering(closing: Boolean): List<QueuedInput> {
+        var taken = emptyList<QueuedInput>()
+        steerQueue.update { queue ->
+            taken = if (queue.open) queue.pending else emptyList()
+            when {
+                !queue.open -> queue
+                taken.isEmpty() -> queue.copy(open = !closing)
+                else -> queue.copy(pending = emptyList(), injecting = queue.injecting + taken)
+            }
+        }
+        return taken
+    }
+
+    /** 注入事件到达：按 FIFO 认领最早一条已取走的插话，以它的原文开启新回合。 */
+    private fun startSteeredTurn(): Reduced {
+        var input: QueuedInput? = null
+        steerQueue.update { queue ->
+            input = queue.injecting.firstOrNull()
+            queue.copy(injecting = queue.injecting.drop(1))
+        }
+        val injected = input ?: return reduced
+        return ConversationReducer.startTurn(
+            reduced.conversation,
+            injected.text,
+            injected.images,
+            injected.files,
+        )
+    }
+
+    /**
+     * 回合收尾：关入口，没来得及注入的插话退回草稿（文本排在现有草稿之前，附件同理）。
+     * 在进入 Idle 之前做，消费方看到 Idle 时草稿已就位。
+     */
+    private fun settleSteering() {
+        val leftover = steerQueue.getAndUpdate { SteerQueue() }.let { it.injecting + it.pending }
+        if (leftover.isEmpty()) return
+        updateDraft { draft ->
+            draft.copy(
+                text = (leftover.map { it.text } + draft.text)
+                    .filter { it.isNotBlank() }
+                    .joinToString("\n\n"),
+                images = (leftover.flatMap { it.images }.map { DraftImage.Ready(it) } + draft.images)
+                    .distinct(),
+                files = (leftover.flatMap { it.files } + draft.files).distinctBy { it.path },
+            )
+        }
+        Logger.i(LOG_TAG, "steering returned to draft count=${leftover.size}")
+    }
+
     private fun notifyTurnEnd(token: Int, status: String) {
         if (roundEndedReportedToken == token) return
         roundEndedReportedToken = token
@@ -563,26 +670,27 @@ class AgentImpl(
             else -> false
         }
         if (direct) {
-            statusFlow.value = state
-            lastStatusEmitMs = nowMs()
+            emitStatus(state)
             return
         }
         if (state is AgentState.Generating || state is AgentState.Thinking) {
             if (nowMs() - lastStatusEmitMs >= STATUS_TEXT_THROTTLE_MS) {
-                statusFlow.value = state
-                lastStatusEmitMs = nowMs()
+                emitStatus(state)
             }
             return
         }
-        statusFlow.value = state
-        lastStatusEmitMs = nowMs()
+        emitStatus(state)
     }
 
     /** 节流时钟（JVM 可测；250ms 粒度下 NTP 跳变可忽略），仅供 [publishStatus]/[emitStatus] 用。 */
     private fun nowMs(): Long = System.currentTimeMillis()
 
-    /** 状态机外事件（发起/停止/打断/重置）：换态直通，不走文本节流。 */
+    /**
+     * 状态机外事件（发起/停止/打断/重置）：换态直通，不走文本节流。
+     * 也是唯一的状态写入点（[publishStatus] 经它写）：进入 Idle 前先收尾插话队列（见 [settleSteering]）。
+     */
     private fun emitStatus(state: AgentState) {
+        if (state is AgentState.Idle) settleSteering()
         statusFlow.value = state
         lastStatusEmitMs = nowMs()
     }

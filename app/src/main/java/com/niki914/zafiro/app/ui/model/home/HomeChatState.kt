@@ -129,6 +129,12 @@ data class HomeChatFile(
     val category: HomeChatFileCategory get() = HomeChatFileCategory.fromPath(path)
 }
 
+/** 排队中的插话（输入框上方的半透明气泡）。只读展示，不可编辑或撤回。 */
+data class HomeQueuedInput(
+    val text: String,
+    val attachmentCount: Int = 0,
+)
+
 sealed interface HomeVirtualDisplayStage {
     data object AppPicker : HomeVirtualDisplayStage
     data class Launching(val packageName: String, val appName: String) : HomeVirtualDisplayStage
@@ -147,6 +153,8 @@ data class HomeChatUiState(
     /** 待发送文件 / 文件夹（composer 上方文件条）。send 时移入新 turn.files 并清空。 */
     val pendingFiles: List<HomeChatFile> = emptyList(),
     val turns: List<HomeChatTurn> = emptyList(),
+    /** 生成中排队、尚未注入回合的插话，按排队顺序。 */
+    val queuedInputs: List<HomeQueuedInput> = emptyList(),
     val isGenerating: Boolean = false,
     val isLoadingConversation: Boolean = false,
     /** 内容发射版本，用于 Compose 贴底触发；不携带事件类型。 */

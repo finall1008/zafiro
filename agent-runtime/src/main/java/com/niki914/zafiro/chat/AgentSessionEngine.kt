@@ -5,6 +5,7 @@ import com.niki914.okia.Okia
 import com.niki914.okia.conversation.Conversation
 import com.niki914.okia.conversation.SessionSnapshot
 import com.niki914.okia.error.RetryPolicy
+import com.niki914.okia.loop.SteeringSource
 import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
 import com.niki914.okia.message.ThinkingLevel
@@ -12,6 +13,7 @@ import com.niki914.okia.message.contextTokens
 import com.niki914.okia.tooling.ToolRegistry
 import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.FileRef
+import com.niki914.zafiro.api.model.QueuedInput
 import com.niki914.zafiro.chat.compaction.Compactor
 import com.niki914.zafiro.chat.agentic.IngestedImage
 import com.niki914.zafiro.chat.agentic.PromptComposer
@@ -49,6 +51,7 @@ class AgentSessionEngine {
     companion object {
         const val LOG_TAG = "niki914_zafiro_AgentSessionEngine"
         const val NO_IDLE_TIMEOUT_SECONDS = Long.MAX_VALUE / 1000
+        private const val STEERING_IMAGE_MIME = "image/jpeg"
     }
 
     fun interface OkiaFactory {
@@ -299,10 +302,15 @@ class AgentSessionEngine {
         )
     }
 
+    /**
+     * 跑一轮。[steering] 是回合内插话的来源（见 [SteeringSource]）：引擎在安全边界取走
+     * 排队的插话，按普通用户消息编码后注入同一回合；null = 本回合不接受插话。
+     */
     fun stream(
         query: String,
         images: List<ContentBlock.Image> = emptyList(),
         files: List<FileRef> = emptyList(),
+        steering: (suspend (closing: Boolean) -> List<QueuedInput>)? = null,
     ): Flow<LlmStreamEvent> = channelFlow {
         try {
             val state = try {
@@ -373,6 +381,9 @@ class AgentSessionEngine {
                 query = effectiveQuery,
                 images = images,
                 systemPrompt = state.snapshot.config.finalSystemPrompt,
+                steering = steering?.let { poll ->
+                    SteeringSource { closing -> poll(closing).map(::steeringMessage) }
+                },
                 channel = this,
             )
         } catch (throwable: Throwable) {
@@ -394,6 +405,22 @@ class AgentSessionEngine {
             )
         }
     }.flowOn(Dispatchers.IO)
+
+    /** 插话 → 用户消息：文件引用与首条输入同口径（`<zfr-files>` 前缀），图片随消息内容块。 */
+    private fun steeringMessage(input: QueuedInput): Message.User {
+        val prefix = prefixComposer.buildInjectionPrefixes(input.files, null, emptyList())
+        val text = if (prefix != null) prefix + "\n\n" + input.text else input.text
+        val blocks = buildList {
+            if (text.isNotBlank()) add(ContentBlock.Text(text))
+            input.images.forEach { add(ContentBlock.Image(it.path, it.mimeType ?: STEERING_IMAGE_MIME)) }
+        }
+        Logger.i(
+            LOG_TAG,
+            "steering injected textLength=${input.text.length} " +
+                    "images=${input.images.size} files=${input.files.size}"
+        )
+        return Message.User(blocks)
+    }
 
     suspend fun closeSession() {
         Logger.i(LOG_TAG, "close session requested tenantId=$tenantId")

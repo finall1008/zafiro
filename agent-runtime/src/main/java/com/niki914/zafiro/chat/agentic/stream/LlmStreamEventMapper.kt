@@ -167,6 +167,12 @@ object LlmStreamEventMapper {
                 }
             }
 
+            // 插话注入：之后的产出属于新回合，文本累积从新坐标开始
+            is TurnEvent.SteeringInjected -> {
+                accumulatedText = ""
+                LlmStreamEvent.SteeringInjected
+            }
+
             // 工具意图阶段无消费端（T2）；TextEnded 是文本块边界：重置累积（多段/跨工具轮）。
             is TurnEvent.TextEnded -> {
                 accumulatedText = ""

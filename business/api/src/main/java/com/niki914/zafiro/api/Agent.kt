@@ -4,6 +4,7 @@ import com.niki914.zafiro.api.model.ContextUsage
 import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.ConversationId
 import com.niki914.zafiro.api.model.Draft
+import com.niki914.zafiro.api.model.QueuedInput
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -91,6 +92,26 @@ interface Agent : AgentControl {
      *   失败卡只承载引擎层错误。
      */
     fun stream(): TurnStart
+
+    /**
+     * 回合进行中插话（steering）：用当前草稿排一条插话，发起即清空草稿。
+     *
+     * 插话不打断正在流式的输出：引擎在下一个安全边界（下一次模型请求前，或模型本要
+     * 结束回合时）把它作为用户消息注入同一回合，注入后它在 [conversation] 里成为一个新回合。
+     * 回合未注入就结束（停止 / 失败 / 截断）时，剩余插话退回草稿，文本排在现有草稿之前。
+     *
+     * 调用面：Compose 生成中点发送。宿主不插话。
+     *
+     * @return [TurnStart.Started] = 已排队；[TurnStart.DraftEmpty] = 草稿为空；
+     *   [TurnStart.Busy] = 当前没有可插话的回合（空闲、压缩中、停止中、回合正在收尾），草稿不动。
+     */
+    fun steer(): TurnStart
+
+    /**
+     * 已排队、尚未注入的插话，按排队顺序。注入或退回草稿后移出。
+     * 读者：Compose 在输入框上方展示排队中的插话。
+     */
+    val queuedInputs: StateFlow<List<QueuedInput>>
 
     /**
      * 载入一条已持久化的会话。
