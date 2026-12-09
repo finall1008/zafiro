@@ -1,10 +1,12 @@
-// 保护：通知正文的取材与裁剪（标记剥离、单行化、120 字截断、审批命令回落与命中条目），改坏会让通知显示空白、乱码或截断错位。
+// 保护：通知正文的取材与裁剪（标记剥离、单行化、120 字截断、审批命令回落与命中条目、失败时优先给原因），改坏会让通知显示空白、乱码、截断错位或失败说不出原因。
 package com.niki914.zafiro.app.notification
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.ApprovalRequest
+import com.niki914.zafiro.api.model.TurnFailure
+import com.niki914.zafiro.api.model.TurnFailureCode
 import com.niki914.zafiro.api.model.TurnOutcome
 import com.niki914.zafiro.app.R
 import org.junit.Assert.assertEquals
@@ -39,6 +41,19 @@ class AgentStatusTextTest {
                 context,
             ),
         )
+    }
+
+    @Test
+    fun failedIdleShowsFailureReasonOverLastText() {
+        val body = AgentStatusText.resolveBody(
+            AgentState.Idle(
+                lastOutcome = TurnOutcome.Failed,
+                lastText = "说到一半",
+                lastFailure = TurnFailure(TurnFailureCode.IdleTimeout, "stream interrupted"),
+            ),
+            context,
+        )
+        assertEquals("${context.getString(R.string.ui_home_error_idle_timeout_title)} · stream interrupted", body)
     }
 
     @Test

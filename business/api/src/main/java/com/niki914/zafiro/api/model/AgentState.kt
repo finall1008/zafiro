@@ -17,10 +17,12 @@ sealed interface AgentState {
     /**
      * 待命。`lastOutcome == null` = 本进程尚未发起过回合（新鲜态）。
      * `lastText` = 末轮最后开口文本（head-500，已单行化过）；null = 本轮没开过口。
+     * `lastFailure` 只在 `lastOutcome == Failed` 时有值，供系统入口说明失败原因。
      */
     data class Idle(
         val lastOutcome: TurnOutcome? = null,
         val lastText: String? = null,
+        val lastFailure: TurnFailure? = null,
     ) : AgentState
 
     /** 正在输出正文。`text == null` = 回合已发起、模型尚未开口。 */
@@ -42,6 +44,12 @@ sealed interface AgentState {
     /** 正在停止中：底层资源正在清理与取消，尚未完全进入 [Idle]。不带文本。 */
     data object Stopping : AgentState
 }
+
+/** 回合失败的原因：分类与原始错误文本，与 [TurnBlock.Failure] 同口径。 */
+data class TurnFailure(
+    val code: TurnFailureCode?,
+    val message: String?,
+)
 
 /** 回合的结束方式。 */
 enum class TurnOutcome {

@@ -46,10 +46,12 @@ object LiveNotificationBuilder {
         return PendingIntent.getService(context, requestCode, intent, flags)
     }
 
+    /** [approvable] 为 false 时（后台运行没有授权来源）等待审批态不放允许 / 拒绝按钮。 */
     fun build(
         context: Context,
         channelManager: NotificationChannelManager,
         status: AgentState,
+        approvable: Boolean = true,
     ): Notification = channelManager.buildNotification(AppNotificationChannel.Live) {
         val icon = context.applicationInfo.icon.takeIf { it != 0 }
             ?: android.R.drawable.ic_dialog_info
@@ -77,7 +79,7 @@ object LiveNotificationBuilder {
                 serviceIntent(context, ACTION_STOP, REQUEST_CODE_STOP),
             )
 
-            is AgentState.WaitingApproval -> {
+            is AgentState.WaitingApproval -> if (approvable) {
                 addAction(
                     0,
                     context.getString(R.string.agent_resident_action_approve),

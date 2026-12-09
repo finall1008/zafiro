@@ -7,7 +7,6 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import com.niki914.logging.Logger
-import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.ApprovalDecision
 import com.niki914.zafiro.business.notification.NotificationChannelManager
@@ -19,12 +18,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * 运行中前台服务：只在主对话运行期间存在，承载 [LiveNotificationBuilder] 的通知。
- * 回到 [AgentState.Idle] 即撤下通知并结束自身。
+ * 运行中前台服务：只在 [LiveNotificationManager.target] 非空期间存在（主对话或后台定时任务在跑），
+ * 承载 [LiveNotificationBuilder] 的通知。全部回到待命即撤下通知并结束自身。
  */
 class AgentLiveService : Service() {
 
-    private val agentControl: AgentControl get() = requireService()
     private val channelManager: NotificationChannelManager get() = requireService()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -33,18 +31,18 @@ class AgentLiveService : Service() {
         ServiceCompat.startForeground(
             this,
             LiveNotificationBuilder.NOTIFICATION_ID,
-            LiveNotificationBuilder.build(this, channelManager, agentControl.status.value),
+            buildNotification(LiveNotificationManager.target.value),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
         )
         scope.launch {
-            agentControl.status.collect { status ->
-                if (status is AgentState.Idle) {
+            LiveNotificationManager.target.collect { target ->
+                if (target == null) {
                     ServiceCompat.stopForeground(this@AgentLiveService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 } else {
                     getSystemService(NotificationManager::class.java).notify(
                         LiveNotificationBuilder.NOTIFICATION_ID,
-                        LiveNotificationBuilder.build(this@AgentLiveService, channelManager, status),
+                        buildNotification(target),
                     )
                 }
             }
@@ -55,7 +53,7 @@ class AgentLiveService : Service() {
         when (intent?.action) {
             LiveNotificationBuilder.ACTION_STOP -> {
                 Logger.i(TAG, "stop clicked")
-                agentControl.stop()
+                LiveNotificationManager.target.value?.control?.stop()
             }
 
             LiveNotificationBuilder.ACTION_APPROVE -> {
@@ -72,6 +70,13 @@ class AgentLiveService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun buildNotification(target: LiveTarget?) = LiveNotificationBuilder.build(
+        this,
+        channelManager,
+        target?.status ?: AgentState.Idle(),
+        approvable = target?.isMain ?: true,
+    )
 
     override fun onDestroy() {
         scope.cancel()

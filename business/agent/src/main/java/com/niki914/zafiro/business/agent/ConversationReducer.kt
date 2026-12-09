@@ -377,23 +377,23 @@ internal object ConversationReducer {
             label = label,
             argumentsJson = argumentsJson,
         )
+}
 
-    private fun LlmErrorCode?.toFailureCode(): TurnFailureCode? = when (this) {
-        null -> null
-        LlmErrorCode.ConfigRequired -> TurnFailureCode.ConfigRequired
-        LlmErrorCode.Auth -> TurnFailureCode.Auth
-        LlmErrorCode.Quota -> TurnFailureCode.Quota
-        LlmErrorCode.RateLimit -> TurnFailureCode.RateLimit
-        LlmErrorCode.Overloaded -> TurnFailureCode.Overloaded
-        LlmErrorCode.Transport -> TurnFailureCode.Transport
-        LlmErrorCode.Parse -> TurnFailureCode.Parse
-        LlmErrorCode.RetryExhausted -> TurnFailureCode.RetryExhausted
-        LlmErrorCode.HookFailed -> TurnFailureCode.HookFailed
-        LlmErrorCode.ToolExecutionFailed -> TurnFailureCode.ToolExecutionFailed
-        LlmErrorCode.IdleTimeout -> TurnFailureCode.IdleTimeout
-        LlmErrorCode.OutputTruncated -> TurnFailureCode.OutputTruncated
-        LlmErrorCode.Repetition -> TurnFailureCode.Repetition
-        // 契约里没有 TurnConflict：已有活跃回合由 stream() 的返回值同步告知
-        LlmErrorCode.TurnConflict -> null
-    }
+internal fun LlmErrorCode?.toFailureCode(): TurnFailureCode? = when (this) {
+    null -> null
+    LlmErrorCode.ConfigRequired -> TurnFailureCode.ConfigRequired
+    LlmErrorCode.Auth -> TurnFailureCode.Auth
+    LlmErrorCode.Quota -> TurnFailureCode.Quota
+    LlmErrorCode.RateLimit -> TurnFailureCode.RateLimit
+    LlmErrorCode.Overloaded -> TurnFailureCode.Overloaded
+    LlmErrorCode.Transport -> TurnFailureCode.Transport
+    LlmErrorCode.Parse -> TurnFailureCode.Parse
+    LlmErrorCode.RetryExhausted -> TurnFailureCode.RetryExhausted
+    LlmErrorCode.HookFailed -> TurnFailureCode.HookFailed
+    LlmErrorCode.ToolExecutionFailed -> TurnFailureCode.ToolExecutionFailed
+    LlmErrorCode.IdleTimeout -> TurnFailureCode.IdleTimeout
+    LlmErrorCode.OutputTruncated -> TurnFailureCode.OutputTruncated
+    LlmErrorCode.Repetition -> TurnFailureCode.Repetition
+    // 契约里没有 TurnConflict：已有活跃回合由 stream() 的返回值同步告知
+    LlmErrorCode.TurnConflict -> null
 }

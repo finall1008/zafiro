@@ -93,7 +93,7 @@ private fun ToolInvocation.toStatus(outcome: ToolOutcome?): HomeToolStatus {
 }
 
 /** UI 错误卡按 `LlmErrorCode` 选文案；契约的 `TurnConflict` 已删除，映射不产生它。 */
-private fun TurnFailureCode?.toLlmErrorCode(): LlmErrorCode? = when (this) {
+internal fun TurnFailureCode?.toLlmErrorCode(): LlmErrorCode? = when (this) {
     null -> null
     TurnFailureCode.ConfigRequired -> LlmErrorCode.ConfigRequired
     TurnFailureCode.Auth -> LlmErrorCode.Auth

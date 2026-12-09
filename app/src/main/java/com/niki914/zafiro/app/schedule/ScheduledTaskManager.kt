@@ -5,16 +5,28 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.app.NotificationCompat
 import com.niki914.logging.Logger
 import com.niki914.zafiro.api.AgentManager
+import com.niki914.zafiro.api.TurnStart
+import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.ConversationId
+import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.conversation.ConversationRepo
+import com.niki914.zafiro.app.notification.LiveNotificationBuilder
+import com.niki914.zafiro.app.notification.LiveNotificationManager
+import com.niki914.zafiro.app.notification.TurnNotificationManager
+import com.niki914.zafiro.business.notification.AppNotificationChannel
+import com.niki914.zafiro.business.notification.NotificationChannelManager
 import com.niki914.zafiro.schedule.ScheduledTask
 import com.niki914.zafiro.schedule.ScheduledTaskService
+import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.service.requireService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -136,22 +148,57 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
         }
     }
 
-    /** 新建会话并在后台启动一轮，返回会话 id；失败返回 null。 */
+    /**
+     * 新建会话并在后台启动一轮，返回会话 id；失败返回 null。
+     *
+     * 无人值守：运行期间登记到运行中通知（前台服务保活），结束时的结果提醒不看提醒开关；
+     * 没能启动的失败另发一条提醒，不只落日志。
+     */
     private suspend fun dispatch(task: ScheduledTask): String? {
         val conversationId = UUID.randomUUID().toString()
-        val created = runCatching {
+        try {
             ConversationRepo.createConversation(id = conversationId, firstUserInput = task.prompt, title = task.name)
-        }
-        if (created.isFailure) {
-            Logger.w(LOG_TAG, "dispatch create conversation failed id=${task.id} reason=${created.exceptionOrNull()?.message}")
+            val agent = requireService<AgentManager>().createTaskAgent(isPersistent = true)
+            agent.load(ConversationId(conversationId))
+            agent.updateDraft { it.copy(text = task.prompt, images = emptyList(), files = emptyList()) }
+            val start = agent.stream()
+            Logger.i(LOG_TAG, "dispatched id=${task.id} conversation=$conversationId result=$start")
+            if (start != TurnStart.Started) {
+                notifyDispatchFailed(task, start.name)
+                return null
+            }
+            TurnNotificationManager.notifyRegardlessOfSetting(conversationId)
+            LiveNotificationManager.addBackgroundRun(agent)
+            scope.launch {
+                try {
+                    agent.status.first { it is AgentState.Idle && it.lastOutcome != null }
+                } finally {
+                    LiveNotificationManager.removeBackgroundRun(agent)
+                }
+            }
+            return conversationId
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) { // githooks:ignore bare-catch
+            // 建档、装配、启动任一步失败都要让用户知道，否则定时任务就静默丢了
+            Logger.w(LOG_TAG, "dispatch failed id=${task.id} errorType=${e::class.simpleName} message=${e.message}")
+            notifyDispatchFailed(task, e.message ?: e::class.simpleName.orEmpty())
             return null
         }
-        val agent = requireService<AgentManager>().createTaskAgent(isPersistent = true)
-        agent.load(ConversationId(conversationId))
-        agent.updateDraft { it.copy(text = task.prompt, images = emptyList(), files = emptyList()) }
-        val result = agent.stream()
-        Logger.i(LOG_TAG, "dispatched id=${task.id} conversation=$conversationId result=$result")
-        return conversationId
+    }
+
+    private suspend fun notifyDispatchFailed(task: ScheduledTask, reason: String) {
+        val channelManager = findService<NotificationChannelManager>() ?: return
+        val title = context.getString(R.string.schedule_dispatch_failed_title, task.name)
+        val body = context.getString(R.string.schedule_dispatch_failed_body, reason)
+        channelManager.post(AppNotificationChannel.Alerts, "schedule:${task.id}".hashCode()) {
+            setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
+            setContentTitle(title)
+            setContentText(body)
+            setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            setContentIntent(LiveNotificationBuilder.createContentIntent(context))
+            setAutoCancel(true)
+        }
     }
 
     private fun arm(task: ScheduledTask) {

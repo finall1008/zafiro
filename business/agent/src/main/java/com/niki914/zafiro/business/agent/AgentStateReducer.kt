@@ -1,6 +1,7 @@
 package com.niki914.zafiro.business.agent
 
 import com.niki914.zafiro.api.model.AgentState
+import com.niki914.zafiro.api.model.TurnFailure
 import com.niki914.zafiro.api.model.TurnOutcome
 import com.niki914.zafiro.chat.LlmStreamEvent
 
@@ -46,14 +47,7 @@ internal object AgentStateReducer {
                     )
                 }
 
-                is LlmStreamEvent.Error -> {
-                    current.copy(
-                        status = AgentState.Idle(
-                            lastOutcome = TurnOutcome.Failed,
-                            lastText = current.segmentText,
-                        ),
-                    )
-                }
+                is LlmStreamEvent.Error -> current.failed(event)
 
                 else -> current
             }
@@ -122,14 +116,7 @@ internal object AgentStateReducer {
                 )
             }
 
-            is LlmStreamEvent.Error -> {
-                current.copy(
-                    status = AgentState.Idle(
-                        lastOutcome = TurnOutcome.Failed,
-                        lastText = current.segmentText,
-                    ),
-                )
-            }
+            is LlmStreamEvent.Error -> current.failed(event)
         }
     }
 
@@ -143,6 +130,14 @@ internal object AgentStateReducer {
     }
 
     fun reset(): ReducedStatus = ReducedStatus(status = AgentState.Idle())
+
+    private fun ReducedStatus.failed(event: LlmStreamEvent.Error): ReducedStatus = copy(
+        status = AgentState.Idle(
+            lastOutcome = TurnOutcome.Failed,
+            lastText = segmentText,
+            lastFailure = TurnFailure(code = event.code.toFailureCode(), message = event.message),
+        ),
+    )
 
     internal fun String.takeHead(): String? {
         val collapsed = replace(WHITESPACE, " ").trim()

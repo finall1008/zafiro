@@ -1,7 +1,10 @@
 package com.niki914.zafiro.business.agent
 
 import com.niki914.zafiro.api.model.AgentState
+import com.niki914.zafiro.api.model.TurnFailure
+import com.niki914.zafiro.api.model.TurnFailureCode
 import com.niki914.zafiro.api.model.TurnOutcome
+import com.niki914.zafiro.chat.LlmErrorCode
 import com.niki914.zafiro.chat.LlmStreamEvent
 import com.niki914.zafiro.chat.ToolCallStatus
 import org.junit.Assert.assertEquals
@@ -180,15 +183,25 @@ class AgentStateReducerTest {
     }
 
     @Test
-    fun reduce_errorCarriesLastText() {
+    fun reduce_errorCarriesLastTextAndFailureReason() {
         var state = AgentStateReducer.startRound()
         state = AgentStateReducer.reduce(
             state,
             LlmStreamEvent.TextDelta(delta = "一", fullText = "正文"),
         )
 
-        state = AgentStateReducer.reduce(state, LlmStreamEvent.Error(message = "Network error"))
-        assertEquals(AgentState.Idle(TurnOutcome.Failed, lastText = "正文"), state.status)
+        state = AgentStateReducer.reduce(
+            state,
+            LlmStreamEvent.Error(message = "stream interrupted", code = LlmErrorCode.IdleTimeout),
+        )
+        assertEquals(
+            AgentState.Idle(
+                TurnOutcome.Failed,
+                lastText = "正文",
+                lastFailure = TurnFailure(TurnFailureCode.IdleTimeout, "stream interrupted"),
+            ),
+            state.status,
+        )
     }
 
     @Test
@@ -258,7 +271,10 @@ class AgentStateReducerTest {
         )
 
         val failed = AgentStateReducer.reduce(state, LlmStreamEvent.Error(message = "err"))
-        assertEquals(AgentState.Idle(TurnOutcome.Failed, lastText = "停止前的话"), failed.status)
+        assertEquals(
+            AgentState.Idle(TurnOutcome.Failed, lastText = "停止前的话", lastFailure = TurnFailure(null, "err")),
+            failed.status,
+        )
     }
 
     @Test

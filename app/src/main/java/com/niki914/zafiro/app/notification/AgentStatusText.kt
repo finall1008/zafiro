@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.niki914.zafiro.api.model.AgentState
 import com.niki914.zafiro.api.model.ApprovalRequest
+import com.niki914.zafiro.api.model.TurnFailure
 import com.niki914.zafiro.api.model.TurnOutcome
 import com.niki914.zafiro.api.text.PreviewMarkers
 import com.niki914.zafiro.app.R
+import com.niki914.zafiro.app.ui.chat.mapper.toAssistantErrorUi
+import com.niki914.zafiro.app.ui.model.home.toLlmErrorCode
 import com.niki914.zafiro.app.ui.model.ToolPresentation
 
 /**
@@ -52,8 +55,8 @@ object AgentStatusText {
     /**
      * 大文本正文：
      * 进行中取当段文本，工具执行中取工具运行文案（与悬浮球同口径），
-     * 审批取 `command ?: toolName`（知情同意取标题），Idle 取末轮尾巴
-     * `lastText`，Stopping 无正文。若无内容则返回 null
+     * 审批取 `command ?: toolName`（知情同意取标题），Idle 失败时取失败原因（与对话里错误卡
+     * 同口径的分类标题 + 原文），否则取末轮尾巴 `lastText`，Stopping 无正文。若无内容则返回 null
      * （通知只展示标题，不填充无意义兜底文本）。
      */
     fun resolveBody(state: AgentState, context: Context): String? {
@@ -74,7 +77,8 @@ object AgentStatusText {
                     context.getString(R.string.screen_control_consent_title)
             }
 
-            is AgentState.Idle -> state.lastText?.let(PreviewMarkers::strip)
+            is AgentState.Idle -> state.lastFailure?.let { failureText(it, context) }
+                ?: state.lastText?.let(PreviewMarkers::strip)
             AgentState.Stopping -> null
         }
         val singleLine =
@@ -83,5 +87,12 @@ object AgentStatusText {
         val end = BODY_MAX_CHARS - 1
         val cut = if (Character.isHighSurrogate(singleLine[end - 1])) end - 1 else end
         return singleLine.substring(0, cut) + "…"
+    }
+
+    private fun failureText(failure: TurnFailure, context: Context): String {
+        val ui = toAssistantErrorUi(message = failure.message, code = failure.code.toLlmErrorCode())
+        val title = context.getString(ui.titleRes)
+        val detail = ui.body ?: ui.bodyRes?.let(context::getString)
+        return if (detail == null) title else "$title · $detail"
     }
 }

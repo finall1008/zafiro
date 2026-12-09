@@ -14,6 +14,7 @@ import com.niki914.zafiro.business.notification.NotificationChannelManager
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.service.requireService
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 回合事件即时提醒管理器。
@@ -24,7 +25,9 @@ import com.niki914.zafiro.service.requireService
  * 3. 宿主隔离：由语音助手发起的回合静默跳过，不向用户弹横幅；
  * 4. 单一口径复用：通知文案与多语言严格复用 [AgentStatusText]；
  * 5. 多会话并存与独立更新：通知 ID 派生自 conversationId.hashCode()，同会话自动刷新覆盖，不同会话独立并存；
- * 6. 点击仅切回前台：对齐常驻通知，不干预导航栈，保持用户原有上下文。
+ * 6. 点击仅切回前台：对齐常驻通知，不干预导航栈，保持用户原有上下文；
+ * 7. 无人值守的运行（定时任务）经 [notifyRegardlessOfSetting] 登记，不受提醒开关约束，
+ *    回合结束即注销。
  */
 object TurnNotificationManager {
 
@@ -37,6 +40,8 @@ object TurnNotificationManager {
     private var hostActiveConversationId: String? = null
 
     private var app: Application? = null
+
+    private val alwaysNotifyIds = ConcurrentHashMap.newKeySet<String>()
 
     fun init(application: Application) {
         app = application
@@ -52,6 +57,11 @@ object TurnNotificationManager {
         }
     }
 
+    /** 该会话下一次回合结束前的提醒不看「回合事件提醒」开关。 */
+    fun notifyRegardlessOfSetting(conversationId: String) {
+        alwaysNotifyIds.add(conversationId)
+    }
+
     fun isConversationVisible(conversationId: String): Boolean {
         val appService = findService<ApplicationService>() ?: return false
         val isForeground = appService.getActivity() != null
@@ -59,7 +69,13 @@ object TurnNotificationManager {
     }
 
     suspend fun onTurnEvent(conversationId: String, state: AgentState) {
-        if (!XRepo.turnNotificationEnabled()) {
+        val turnEnded = state is AgentState.Idle && state.lastOutcome != null
+        val forced = if (turnEnded) {
+            alwaysNotifyIds.remove(conversationId)
+        } else {
+            conversationId in alwaysNotifyIds
+        }
+        if (!forced && !XRepo.turnNotificationEnabled()) {
             return
         }
         if (conversationId == "host" || conversationId == hostActiveConversationId) {
@@ -123,5 +139,6 @@ object TurnNotificationManager {
     internal fun resetForTest() {
         visibleConversationId = null
         hostActiveConversationId = null
+        alwaysNotifyIds.clear()
     }
 }

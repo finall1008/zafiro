@@ -31,8 +31,8 @@ class ScheduleTaskBuiltin : BuiltinTool() {
     override val description: String =
         "Manage recurring scheduled tasks. At the scheduled time a NEW background conversation is started " +
                 "with the task's prompt, without any context from the current conversation, so the prompt must be " +
-                "self-contained (what to do, which skill to load, how to report). If the user wants to be told the " +
-                "result, say so in the prompt (e.g. 'when finished, call notify with the result'). " +
+                "self-contained (what to do, which skill to load). The user is notified of the run's outcome and final " +
+                "reply automatically; only ask for an extra notify call if they want a specially formatted report. " +
                 "Actions: create (name, prompt, time HH:mm, optional days), list, update (id + fields), " +
                 "delete (id), run_now (id). days uses 1=Monday … 7=Sunday; omit or [] for every day. " +
                 "Times use the device's current time zone."
