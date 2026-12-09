@@ -34,6 +34,7 @@ import org.junit.Test
  * 命名事件 message_start / content_block_start / content_block_delta /
  * content_block_stop / message_delta / message_stop / ping。
  */
+// 保护：Anthropic 请求体构建（签名思考回带、无签名思考丢弃、严格交替）与流解析
 class AnthropicMessagesProtocolTest {
 
     private val protocol = AnthropicMessagesProtocol()
@@ -185,17 +186,29 @@ class AnthropicMessagesProtocolTest {
     }
 
     @Test
-    fun thinkingWithoutSignatureConvertsToText() {
-        // 无 signature 的思考不能回带（Anthropic 要求签名）：转文本防御
+    fun unsignedThinkingDroppedNotConvertedToText() {
+        // 无 signature 的思考不能回带（Anthropic 要求签名），转文本会让模型把推理写进回答
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
-                listOf(assistant(listOf(ContentBlock.Thinking("推导"))))
+                listOf(assistant(listOf(ContentBlock.Thinking("推导"), ContentBlock.Text("答案"))))
             )
         }
-        val block = messagesOf(request).single()["content"]!!.jsonArray[0].jsonObject
-        assertEquals("text", block["type"]!!.jsonPrimitive.content)
-        assertEquals("推导", block["text"]!!.jsonPrimitive.content)
+        val content = messagesOf(request).single()["content"]!!.jsonArray
+        assertEquals(1, content.size)
+        assertEquals("答案", content[0].jsonObject["text"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun assistantWithOnlyUnsignedThinkingIsSkipped() {
+        // 中断在思考阶段的回复只剩无签名思考：映射为空 content 会被 Anthropic 400
+        val request = runBlocking {
+            protocol.buildRequest(
+                snapshot(),
+                listOf(user("问"), assistant(listOf(ContentBlock.Thinking("推导"))))
+            )
+        }
+        assertEquals(listOf("user"), messagesOf(request).map { it["role"]!!.jsonPrimitive.content })
     }
 
     @Test

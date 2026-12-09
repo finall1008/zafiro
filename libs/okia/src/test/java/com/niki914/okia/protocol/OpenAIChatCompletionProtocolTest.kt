@@ -33,6 +33,7 @@ import org.junit.Test
  * 输入为真实 SseEventParser 聚合后的 data 负载（fixture 字符串），
  * 全部纯数据变换，不碰网络。
  */
+// 保护：请求体构建（历史思考只走 reasoning_content、不拼进正文）与流解析的各 compat 分支
 class OpenAIChatCompletionProtocolTest {
 
     private val protocol = OpenAIChatCompletionProtocol()
@@ -654,8 +655,8 @@ class OpenAIChatCompletionProtocolTest {
     }
 
     @Test
-    fun openaiAssistantThinkingConvertsToText() {
-        // OpenAI 官方不接受 reasoning_content 字段：思考按 requiresThinkingAsText 转文本
+    fun openaiCompatReplaysThinkingViaReasoningContentNotText() {
+        // 思考拼进正文会让模型模仿历史、把推理写进回答（OpenCode + DeepSeek 实际回归）
         val request = runBlocking {
             openai.buildRequest(
                 snapshot(),
@@ -663,14 +664,27 @@ class OpenAIChatCompletionProtocolTest {
             )
         }
         val msg = messagesOf(request).single()
-        assertEquals("assistant", msg["role"]!!.jsonPrimitive.content)
-        assertEquals("推导\n答案", msg["content"]!!.jsonPrimitive.content)
+        assertEquals("答案", msg["content"]!!.jsonPrimitive.content)
+        assertEquals("推导", msg["reasoning_content"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun googleCompatDropsThinkingFromHistory() {
+        // Gemini 兼容端点不回传 reasoning_content，思考也不能退回拼进正文
+        val request = runBlocking {
+            google.buildRequest(
+                snapshot(),
+                listOf(assistant(listOf(ContentBlock.Thinking("推导"), ContentBlock.Text("答案"))))
+            )
+        }
+        val msg = messagesOf(request).single()
+        assertEquals("答案", msg["content"]!!.jsonPrimitive.content)
         assertNull(msg["reasoning_content"])
     }
 
     @Test
     fun openaiAssistantWithoutReasoningFieldWhenNoThinking() {
-        // 无思考时 OpenAI 官方不补 reasoning_content 字段（与 DeepSeek 空串不同）
+        // 无思考时通用 compat 不补 reasoning_content 空串（与 DeepSeek 不同）
         val request = runBlocking {
             openai.buildRequest(snapshot(), listOf(assistant(listOf(ContentBlock.Text("答案")))))
         }

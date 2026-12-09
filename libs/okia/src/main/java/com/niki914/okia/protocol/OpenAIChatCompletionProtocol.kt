@@ -33,10 +33,10 @@ import kotlin.io.encoding.Base64
  * 通用 OpenAI Chat Completions 协议。厂商差异全部由 compat 驱动（构造参数）：
  * - DeepSeekCompat（默认，M0 形态）：max_tokens 字段、reasoning_content 思考、
  *   assistant 历史必须带 reasoning_content（可为空串）
- * - OpenAIChatCompletionCompat：max_completion_tokens、reasoning_effort 思考
- *   （delta.reasoning 对象）、assistant 历史不接受 reasoning_content（思考转文本）
+ * - OpenAIChatCompletionCompat：max_completion_tokens、reasoning_effort 思考，
+ *   思考有内容时经 reasoning_content 回传
  * - GoogleOpenAiCompat（继承上者）：额外要求工具调用签名回带
- *   （extra_content.google.thought_signature）
+ *   （extra_content.google.thought_signature），思考不回传
  * 其他 OpenAI 兼容厂商（xAI / Groq / Kimi / qwen / OpenRouter 等）用 compat
  * 表达差异，协议本体不感知厂商（对齐 pi openai-completions 单实现 26 厂商）。
  * 产品策略不包含（重试 / 缓存 / 成本在框架其他层或下游）。
@@ -335,24 +335,14 @@ class OpenAIChatCompletionProtocol(
 
         return buildJsonObject {
             put("role", "assistant")
-            // requiresReasoningContentOnAssistantMessages（DeepSeek）：
-            //   reasoning_content 字段原样回带（无思考补空串）。
-            // 否则（OpenAI 官方）：reasoning 不可回放，requiresThinkingAsText 时
-            //   思考合并进 content 文本；无思考则 content 为空串/JsonNull。
+            // 思考只走 reasoning_content，绝不拼进 content：模型会模仿历史，
+            // 把推理写进回答。DeepSeek 无思考时也要补空串；不回传的 compat 直接丢弃思考。
             val text = textBlocks.joinToString("") { it.text }
-            val content = if (!compat.requiresReasoningContentOnAssistantMessages &&
-                thinkingText.isNotEmpty() && compat.requiresThinkingAsText
+            if (text.isEmpty()) put("content", JsonNull) else put("content", text)
+            if (compat.replaysReasoningContent &&
+                (thinkingText.isNotEmpty() || compat.requiresReasoningContentOnAssistantMessages)
             ) {
-                if (text.isEmpty()) thinkingText else "$thinkingText\n$text"
-            } else {
-                text
-            }
-            if (content.isEmpty()) put("content", JsonNull) else put("content", content)
-            if (compat.requiresReasoningContentOnAssistantMessages) {
-                if (thinkingText.isEmpty()) put(
-                    "reasoning_content",
-                    ""
-                ) else put("reasoning_content", thinkingText)
+                put("reasoning_content", thinkingText)
             }
             if (toolCalls.isNotEmpty()) {
                 put("tool_calls", buildJsonArray {

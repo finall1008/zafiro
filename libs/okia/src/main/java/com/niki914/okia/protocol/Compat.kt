@@ -25,10 +25,11 @@ interface Compat {
     // 是否支持 reasoning effort
     val supportsReasoningEffort: Boolean
 
-    // 是否要求思考以文本形式出现
-    val requiresThinkingAsText: Boolean
+    // 助手历史的思考是否经 reasoning_content 字段回传（Chat Completions 形态专用）。
+    // false 时思考不回传。任何协议都不把思考拼进正文：模型会模仿历史，把推理写进回答。
+    val replaysReasoningContent: Boolean get() = false
 
-    // 是否要求助手消息携带 reasoning content
+    // 是否要求助手消息携带 reasoning content（无思考时补空串）
     val requiresReasoningContentOnAssistantMessages: Boolean
 
     // 是否要求工具结果后紧跟助手消息
@@ -72,7 +73,7 @@ enum class ThinkingFormat {
      *  assistant 历史可回带（DeepSeek 属此格式）。 */
     ReasoningContent,
 
-    /** reasoning_effort 参数族：思考内容默认加密不可回放，历史转文本。 */
+    /** reasoning_effort 参数族：思考强度经 reasoning_effort 请求。 */
     ReasoningEffort,
 
     /** 模板参数驱动族（chat_template_kwargs.enable_thinking 形态）。 */
@@ -94,7 +95,7 @@ class DeepSeekCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ReasoningContent
     override val supportsReasoningEffort: Boolean = true
-    override val requiresThinkingAsText: Boolean = false
+    override val replaysReasoningContent: Boolean = true
     override val requiresReasoningContentOnAssistantMessages: Boolean = true
     override val requiresAssistantAfterToolResult: Boolean = false
     override val requiresToolResultName: Boolean = false
@@ -107,9 +108,10 @@ class DeepSeekCompat : Compat {
 }
 
 /**
- * OpenAI 官方 Chat Completions 兼容配置。
- * 与 DeepSeek 的差异：max_completion_tokens 字段、thinking 走 reasoning_effort
- * 且内容不可原样回放（加密，历史转文本）、assistant 不接受 reasoning_content 字段。
+ * 通用 OpenAI Chat Completions 兼容配置（OpenCode / Kimi / 百炼 / 硅基流动 /
+ * OpenRouter 等第三方网关；OpenAI 官方默认走 openai-responses 协议）。
+ * 与 DeepSeek 的差异：max_completion_tokens 字段；思考有内容时才经
+ * reasoning_content 回传（这是第三方思考模型的事实标准字段），无思考不补空串。
  */
 open class OpenAIChatCompletionCompat : Compat {
     override val id: String = "openai"
@@ -117,7 +119,7 @@ open class OpenAIChatCompletionCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxCompletionTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ReasoningEffort
     override val supportsReasoningEffort: Boolean = true
-    override val requiresThinkingAsText: Boolean = true
+    override val replaysReasoningContent: Boolean = true
     override val requiresReasoningContentOnAssistantMessages: Boolean = false
     override val requiresAssistantAfterToolResult: Boolean = false
     override val requiresToolResultName: Boolean = false
@@ -132,7 +134,7 @@ open class OpenAIChatCompletionCompat : Compat {
  * 与 OpenAI 官方的差异只有工具调用签名：Gemini 3 的思维内工具调用在 tool_calls 上
  * 携带 extra_content.google.thought_signature，assistant 历史必须回带。
  * 其余事实与 OpenAI 官方一致（实测兼容端点接受 max_completion_tokens /
- * reasoning_effort）。
+ * reasoning_effort）。思考不经 reasoning_content 回传（该字段不在 Gemini 兼容端点规范内）。
  * 边界：并行工具调用时签名只挂在第一个调用上（per-call 存储，不向兄弟调用扩散）。
  */
 class GoogleOpenAiCompat : OpenAIChatCompletionCompat() {
@@ -140,6 +142,7 @@ class GoogleOpenAiCompat : OpenAIChatCompletionCompat() {
     override val defaultEndpoint: String? =
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     override val replaysToolCallSignature: Boolean = true
+    override val replaysReasoningContent: Boolean = false
 }
 
 /** OpenAI Responses API（Messages 形态）兼容配置。 */
@@ -151,7 +154,6 @@ class OpenAIResponsesCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxCompletionTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ReasoningEffort
     override val supportsReasoningEffort: Boolean = true
-    override val requiresThinkingAsText: Boolean = true
     override val requiresReasoningContentOnAssistantMessages: Boolean = false
     override val requiresAssistantAfterToolResult: Boolean = false
     override val requiresToolResultName: Boolean = false
@@ -171,7 +173,6 @@ class AnthropicMessagesCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ThinkingBlocks
     override val supportsReasoningEffort: Boolean = false
-    override val requiresThinkingAsText: Boolean = false
     override val requiresReasoningContentOnAssistantMessages: Boolean = false
     override val requiresAssistantAfterToolResult: Boolean = true
     override val requiresToolResultName: Boolean = false

@@ -193,8 +193,8 @@ class OpenAIResponsesProtocol(
      * 消息 → Responses input item 列表。一条助手消息可能产出多个 item：
      * 文本 role 消息 + 每条工具调用一个 function_call item。
      * 思考回放：带合法 OpenAI reasoning payload 的 Thinking 块原样还原为
-     * reasoning item（不把其文本拼进 message，避免重复）；无 payload 或前缀
-     * 不认识的思考块继续按明文合并进文本（DeepSeek 网关形态）。
+     * reasoning item；无 payload 或前缀不认识的思考块（如中途换协议的历史）丢弃，
+     * 不拼进文本：模型会模仿历史，把推理写进回答。
      */
     private suspend fun addInputItem(
         snapshot: RequestSnapshot,
@@ -214,16 +214,7 @@ class OpenAIResponsesProtocol(
             thinkingBlocks.forEach { block ->
                 extractReasoningItems(block.opaquePayload)?.forEach { items += it }
             }
-            // 无 payload / 前缀不认识 / envelope 损坏的思考文本 → 明文合并路径
-            val plainThinkingText = thinkingBlocks
-                .filter { extractReasoningItems(it.opaquePayload) == null }
-                .joinToString("\n") { it.text }
-            val text = textBlocks.joinToString("") { it.text }
-            val content = when {
-                plainThinkingText.isEmpty() -> text
-                text.isEmpty() -> plainThinkingText
-                else -> "$plainThinkingText\n$text"
-            }
+            val content = textBlocks.joinToString("") { it.text }
             if (content.isNotEmpty()) {
                 items += buildJsonObject {
                     put("role", "assistant")

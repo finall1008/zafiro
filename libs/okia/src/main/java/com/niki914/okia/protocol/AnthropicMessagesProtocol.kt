@@ -35,7 +35,7 @@ import kotlin.io.encoding.Base64
  * - system 是顶层字段，不是 role
  * - user/assistant 严格交替：连续同角色消息合并；工具结果并入 user 消息的
  *   tool_result 块（assistant tool_use 之后紧随一个 user 消息携带全部结果）
- * - thinking 块历史回带必须带 signature；无 signature 的思考转文本
+ * - thinking 块历史回带必须带 signature；无 signature 的思考丢弃（不转文本）
  * - 认证走 x-api-key 头 + 固定 anthropic-version 头
  * Design source: pi api/anthropic-messages.ts；实测 DeepSeek Anthropic 网关
  * 字节流（thinking/tool_use/usage/stop_reason 全形态）。
@@ -213,6 +213,8 @@ class AnthropicMessagesProtocol(
                 is Message.Assistant -> "assistant" to assistantBlocks(message.message)
                 is Message.ToolResult -> "user" to listOf(toolResultBlock(snapshot, message))
             }
+            // 只剩无签名思考的助手消息映射为空：Anthropic 不接受空 content
+            if (blocks.isEmpty()) continue
             val last = merged.lastOrNull()
             if (last != null && last.role == role) {
                 last.blocks += blocks
@@ -295,15 +297,13 @@ class AnthropicMessagesProtocol(
 
                 is ContentBlock.Thinking ->
                     // 思考回带必须带 signature（Anthropic 规则）；无 signature（非
-                    // Anthropic 来源 / 网关空签名）转文本，避免伪造签名被 API 拒绝
+                    // Anthropic 来源 / 网关空签名）丢弃：伪造签名会被拒，转文本会让
+                    // 模型模仿历史把推理写进回答
                     if (block.signature != null) buildJsonObject {
                         put("type", "thinking")
                         put("thinking", block.text)
                         put("signature", block.signature)
-                    } else buildJsonObject {
-                        put("type", "text")
-                        put("text", block.text)
-                    }
+                    } else null
 
                 is ContentBlock.ToolCall -> buildJsonObject {
                     put("type", "tool_use")

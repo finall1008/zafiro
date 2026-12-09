@@ -34,6 +34,7 @@ import org.junit.Test
  * 流 fixture 对齐实测 DeepSeek /responses 字节流形态（2026-08-18）：
  * 命名事件 + data 携带 type 字段。
  */
+// 保护：Responses 请求体构建（reasoning item 无损回放、明文思考不拼进正文）与流解析
 class OpenAIResponsesProtocolTest {
 
     private val protocol = OpenAIResponsesProtocol()
@@ -183,21 +184,6 @@ class OpenAIResponsesProtocolTest {
         val output = input[3]
         assertEquals("call_1", output["call_id"]!!.jsonPrimitive.content)
         assertEquals("""{"temp":26}""", output["output"]!!.jsonPrimitive.content)
-    }
-
-    @Test
-    fun thinkingConvertsToTextOnReplay() {
-        // OpenAI Responses reasoning 加密不可回放：思考块按 requiresThinkingAsText 转文本
-        val request = runBlocking {
-            protocol.buildRequest(
-                snapshot(),
-                listOf(assistant(listOf(ContentBlock.Thinking("推导"), ContentBlock.Text("答案"))))
-            )
-        }
-        val input = body(request)["input"]!!.jsonArray
-        assertEquals(1, input.size)
-        assertEquals("assistant", input[0].jsonObject["role"]!!.jsonPrimitive.content)
-        assertEquals("推导\n答案", input[0].jsonObject["content"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -384,7 +370,7 @@ class OpenAIResponsesProtocolTest {
         // 手动历史重放（无 previous_response_id）：OpenAI 官方 reasoning 加密不可
         // 重建，必须把先前 output 的 reasoning item（encrypted_content）原样回带
         // （OpenAI 迁移指南）。带合法 envelope 的 Thinking 块原样还原 reasoning
-        // item；其文本不拼进 message item（避免重复）；无 payload 走明文路径。
+        // item；其文本不拼进 message item（避免重复）。
         val reasoningItem =
             """{"type":"reasoning","id":"rs_1","summary":[{"type":"summary_text","text":"摘要"}],"content":[{"type":"reasoning_text","text":"推导"}],"encrypted_content":"U2FsdGVkX1=="}"""
         val payload = "openai-responses:reasoning:v1:" + """{"items":[$reasoningItem]}"""
@@ -415,8 +401,9 @@ class OpenAIResponsesProtocolTest {
     }
 
     @Test
-    fun unknownOpaquePayloadPrefixFallsBackToPlainText() = runTest {
-        // 前缀不认识（未来其他 provider 的 payload）：忽略 payload，思考文本按明文合并
+    fun thinkingWithoutUsablePayloadIsDroppedOnReplay() = runTest {
+        // 前缀不认识（换协议后的历史）：不当 reasoning item 回放，也不拼进正文
+        // （拼进正文会让模型模仿历史、把推理写进回答）
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
@@ -435,7 +422,7 @@ class OpenAIResponsesProtocolTest {
         }
         val input = body(request)["input"]!!.jsonArray
         assertEquals(1, input.size)
-        assertEquals("推导\n答案", input[0].jsonObject["content"]!!.jsonPrimitive.content)
+        assertEquals("答案", input[0].jsonObject["content"]!!.jsonPrimitive.content)
     }
 
     @Test
