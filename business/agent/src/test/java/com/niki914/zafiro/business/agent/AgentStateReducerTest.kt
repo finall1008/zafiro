@@ -32,7 +32,6 @@ class AgentStateReducerTest {
 
     @Test
     fun startRound_safeWithSurrogatePairsAtBoundary() {
-        // 499 chars + emoji (high & low surrogate) + tail
         val text = "字".repeat(499) + "😀" + "尾"
         val reduced = AgentStateReducer.reduce(
             AgentStateReducer.startRound(),
@@ -52,7 +51,6 @@ class AgentStateReducerTest {
         )
         assertEquals(AgentState.Generating(text = "你好，我是助手"), state.status)
 
-        // Subsequent TextDelta moves with latest segment text
         state = AgentStateReducer.reduce(
             state,
             LlmStreamEvent.TextDelta(delta = "第二句", fullText = "你好，我是助手。第二句"),
@@ -107,7 +105,6 @@ class AgentStateReducerTest {
             state.status,
         )
 
-        // ToolSucceeded maintains current phase
         state = AgentStateReducer.reduce(
             state,
             LlmStreamEvent.ToolSucceeded(ToolCallStatus(name = "bash")),
@@ -121,7 +118,6 @@ class AgentStateReducerTest {
             state.status,
         )
 
-        // Subsequent text delta brings phase back to Generating
         state = AgentStateReducer.reduce(
             state,
             LlmStreamEvent.TextDelta(delta = "结果", fullText = "执行完毕"),

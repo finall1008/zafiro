@@ -15,6 +15,8 @@ import com.niki914.zafiro.api.screen.Screens
 import com.niki914.zafiro.api.screen.ShowResult
 import com.niki914.zafiro.api.screen.ShowTarget
 import com.niki914.zafiro.api.screen.VirtualDisplayContext
+import com.niki914.zafiro.api.screen.VirtualDisplayOrientation
+import com.niki914.zafiro.api.telemetry.Metrics
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.helper.ZafiroToast
@@ -30,18 +32,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * 前台会话绑定的虚拟屏只读状态（纯内存派生，不落盘）。
- */
 internal data class ForegroundVirtualDisplayState(
     val screenId: ScreenId,
     val stage: StateFlow<VirtualDisplayStage>,
     val isOverlayShowing: Boolean,
 )
 
-/**
- * 屏幕目录。主屏一直在。虚拟屏按会话 1:1 并发隔离，创建默认静默驻留，首次创建时一次性申请所需权限。
- */
 object AppScreens : Screens {
     private const val TAG = "niki914_zafiro_AppScreens"
 
@@ -107,7 +103,11 @@ object AppScreens : Screens {
         return screen
     }
 
-    override suspend fun open(kind: OpenKind, ownerConversationId: String?): OpenResult {
+    override suspend fun open(
+        kind: OpenKind,
+        ownerConversationId: String?,
+        orientation: VirtualDisplayOrientation,
+    ): OpenResult {
         if (kind != OpenKind.VirtualDisplay) return OpenResult.Unsupported(kind)
         val key = bindingKey(ownerConversationId) ?: return OpenResult.Rejected("NO_CONVERSATION")
         gate.withLock {
@@ -120,11 +120,11 @@ object AppScreens : Screens {
                 return OpenResult.Opened(existing.info())
             }
         }
-        // 权限审批与无障碍连接等待可能挂起较久，移出互斥锁避免阻塞其他会话切换或关闭
+        // WHY: permission approval and accessibility binding can suspend; keep outside gate mutex so conversation switches are not blocked.
         access.prepare(PhoneScreenAccess.Need.VirtualDisplay)?.let { denied ->
             return OpenResult.Rejected(denied.code)
         }
-        return gate.withLock { openVirtualLocked(key) }
+        return gate.withLock { openVirtualLocked(key, orientation) }
     }
 
     override suspend fun close(id: ScreenId, callerConversationId: String?): CloseResult {
@@ -209,7 +209,7 @@ object AppScreens : Screens {
                 val currentScreen = virtualScreens[screenId] ?: return@withLock
                 overlayVisibleConversations.add(key)
                 bindOverlay(currentScreen)
-                // 选择应用没有预览画面，点开直接进大窗里的列表。
+                // WHY: AppPicker has no preview frames, so expand the overlay immediately on reopen.
                 if (currentScreen.stage.value is VirtualDisplayStage.AppPicker) {
                     VirtualDisplayCard.expandIfShowing()
                 }
@@ -233,7 +233,6 @@ object AppScreens : Screens {
         return true
     }
 
-    /** 响应前台会话切换，将悬浮窗视口热重绑到当前会话的虚拟屏。 */
     override fun bindForegroundConversation(conversationId: String?) {
         cardScope.launch {
             gate.withLock {
@@ -258,7 +257,29 @@ object AppScreens : Screens {
         }
     }
 
-    /** 当会话被销毁时彻底释放该会话持有的虚拟屏 */
+    override suspend fun transferVirtualScreen(
+        fromConversationId: String,
+        toConversationId: String,
+    ) {
+        val fromKey = bindingKey(fromConversationId) ?: return
+        val toKey = bindingKey(toConversationId) ?: return
+        if (fromKey == toKey) return
+        gate.withLock {
+            val screenId = conversationScreens[fromKey] ?: return@withLock
+            if (conversationScreens.containsKey(toKey)) return@withLock
+            val screen = virtualScreens[screenId] ?: return@withLock
+            conversationScreens.remove(fromKey, screenId)
+            conversationScreens[toKey] = screenId
+            screen.ownerConversationId = toKey
+            if (overlayVisibleConversations.remove(fromKey)) {
+                overlayVisibleConversations.add(toKey)
+            }
+            if (toKey == bindingKey(foregroundConversationId)) {
+                refreshForegroundState()
+            }
+        }
+    }
+
     override fun onConversationDestroyed(conversationId: String) {
         val targetScreenId = conversationScreens[conversationId] ?: return
         val screen = virtualScreens[targetScreenId] ?: return
@@ -269,7 +290,6 @@ object AppScreens : Screens {
         }
     }
 
-    /** 无障碍服务重新连上后，把已经开着的预览挂回去。 */
     fun restoreCard() {
         val key = bindingKey(foregroundConversationId) ?: return
         val targetScreenId = conversationScreens[key] ?: return
@@ -341,7 +361,10 @@ object AppScreens : Screens {
         VirtualDisplayCard.bind(binding)
     }
 
-    private suspend fun openVirtualLocked(key: String): OpenResult {
+    private suspend fun openVirtualLocked(
+        key: String,
+        orientation: VirtualDisplayOrientation,
+    ): OpenResult {
         val existingId = conversationScreens[key]
         val existing = existingId?.let { virtualScreens[it] }
         if (existing != null) {
@@ -352,12 +375,12 @@ object AppScreens : Screens {
         }
         when (vdController.prepare()) {
             VirtualDisplayPrepareResult.Ready -> Unit
-            VirtualDisplayPrepareResult.Denied,
-            VirtualDisplayPrepareResult.Unavailable,
-            VirtualDisplayPrepareResult.BindFailed -> return OpenResult.Rejected("SHIZUKU_UNAVAILABLE")
+            VirtualDisplayPrepareResult.Unavailable -> return OpenResult.Rejected("SHIZUKU_UNAVAILABLE")
+            VirtualDisplayPrepareResult.Denied -> return OpenResult.Rejected("SHIZUKU_PERMISSION_DENIED")
+            VirtualDisplayPrepareResult.BindFailed -> return OpenResult.Rejected("SHIZUKU_BIND_FAILED")
         }
         return runCatchingCancellable {
-            val (width, height, dpi) = virtualDisplaySize(applicationContext())
+            val (width, height, dpi) = virtualDisplaySize(applicationContext(), orientation)
             val frames = VirtualDisplayFrames.open(vdController, width, height, dpi)
             if (frames == null) {
                 if (virtualScreens.isEmpty()) vdController.close()
@@ -371,9 +394,10 @@ object AppScreens : Screens {
             )
             virtualScreens[screen.id] = screen
             conversationScreens[key] = screen.id
-            // 新建虚拟屏默认不弹悬浮窗，保持 0 FPS 休眠，等待用户从 Composer 顶槽或 /vd 主动打开
+            // WHY: new virtual displays start paused (0 FPS) until explicitly opened by the user.
             screen.setPaused(true)
             refreshForegroundState()
+            Metrics.screenOpen("virtual_display")
 
             OpenResult.Opened(screen.info())
         }.getOrElse { error ->

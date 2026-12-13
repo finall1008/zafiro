@@ -12,20 +12,12 @@ import com.niki914.zafiro.app.ui.chat.mapper.toAssistantErrorUi
 import com.niki914.zafiro.app.ui.model.home.toLlmErrorCode
 import com.niki914.zafiro.app.ui.model.ToolPresentation
 
-/**
- * [AgentState] 到通知文案的统一口径，运行中通知与回合提醒共用。
- */
 object AgentStatusText {
 
-    /** state 存 500，通知取一行 120（单行化后裁剪，不切开代理对；超长补显式 …）。 */
     private const val BODY_MAX_CHARS = 120
 
     private val WHITESPACE = Regex("\\s+")
 
-    /**
-     * 标题资源。[AgentState.Idle] 按结局拆：新鲜态 / Completed 共用 StandBy，
-     * Failed / Interrupted 各有标题（文案归属业务方，契约只给数据）。
-     */
     @StringRes
     fun resolveTitleResId(state: AgentState): Int = when (state) {
         is AgentState.Idle -> when (state.lastOutcome) {
@@ -41,7 +33,6 @@ object AgentStatusText {
         AgentState.Stopping -> R.string.agent_resident_title_stopping
     }
 
-    /** 状态栏胶囊上的短字；只在运行中有，待命返回 null。 */
     @StringRes
     fun resolveChipResId(state: AgentState): Int? = when (state) {
         is AgentState.Idle -> null
@@ -52,13 +43,6 @@ object AgentStatusText {
         AgentState.Stopping -> R.string.agent_live_chip_stopping
     }
 
-    /**
-     * 大文本正文：
-     * 进行中取当段文本，工具执行中取工具运行文案（与悬浮球同口径），
-     * 审批取 `command ?: toolName`（知情同意取标题），Idle 失败时取失败原因（与对话里错误卡
-     * 同口径的分类标题 + 原文），否则取末轮尾巴 `lastText`，Stopping 无正文。若无内容则返回 null
-     * （通知只展示标题，不填充无意义兜底文本）。
-     */
     fun resolveBody(state: AgentState, context: Context): String? {
         val raw = when (state) {
             is AgentState.Generating -> state.text?.let(PreviewMarkers::strip)
@@ -75,6 +59,9 @@ object AgentStatusText {
 
                 is ApprovalRequest.ScreenControlConsent ->
                     context.getString(R.string.screen_control_consent_title)
+
+                is ApprovalRequest.AppPatchConsent ->
+                    context.getString(R.string.app_patch_consent_title)
             }
 
             is AgentState.Idle -> state.lastFailure?.let { failureText(it, context) }

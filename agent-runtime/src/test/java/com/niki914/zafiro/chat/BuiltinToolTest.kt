@@ -9,12 +9,15 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// 保护：默认注册表只露出一套屏幕工具，旧的无障碍/启动名字不再进模型的工具列表。
+// WHY: default registry exposes a single unified screen tool surface rather than separate accessibility/launch tools.
 class BuiltinToolTest {
     @Test
     fun defaultRegistry_offersOneScreenSurface() {
         assertEquals(
             listOf(
+                "app_patch",
+                "codemode",
+                "edit",
                 "execute_python",
                 "find_installed_apps",
                 "load_skill",
@@ -22,12 +25,14 @@ class BuiltinToolTest {
                 "notify",
                 "open",
                 "py_meta_tools",
+                "schedule_task",
                 "screen_operation",
                 "screens",
                 "screenshot",
                 "shell",
                 "ssh",
                 "view_image",
+                "write",
             ),
             BuiltinToolRegistry.default().all().map { it.name }.sorted(),
         )

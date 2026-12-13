@@ -44,31 +44,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import java.util.UUID
 
-/** 孤儿工具调用兜底文案：只说结果缺失与疑似异常中断，不断言进程被杀。 */
+// WHY: fallback text for orphaned tool calls avoids asserting process death since other interruptions look identical.
 private const val TOOL_RESULT_MISSING =
     "Tool result missing: execution may have been interrupted abnormally."
 
 internal class LlmConfigRequiredException : IllegalStateException("LLM config is required")
 
-/**
- * Okia 实例装配器与生命周期持有者。
- *
- * 负责协议解析、OkiaConfig 组装、Hooks 挂载以及会话流转发。
- */
 internal class OkiaSessionAssembler(
     private val toolRegistry: ToolRegistry,
     private val imageLoader: AndroidImageLoader?,
     private val ensureImageSaver: suspend () -> ImageSaver?,
     private val conversationIdProvider: () -> String? = { null },
+    private val onBeforeStop: suspend () -> Unit = {},
 ) {
     internal companion object {
         const val LOG_TAG = "niki914_zafiro_OkiaSessionAssembler"
 
-        /**
-         * 请求级诊断：每段 HTTP 请求一行。出问题时用来区分「一个请求在复读」
-         * 与「app 在反复重发」——okia 无 Logger，由宿主注入实现。
-         */
+        // WHY: OKIA has no built-in Logger, so host injects RequestLogger to distinguish per-segment retries from app-level resends.
         val androidRequestLogger = object : RequestLogger {
             override fun started(segment: Int, attempt: Int) {
                 Logger.i(LOG_TAG, "request start segment=$segment attempt=$attempt")
@@ -107,17 +101,13 @@ internal class OkiaSessionAssembler(
     var sessionProtocol: LlmProtocol? = null
         private set
 
-    var deviceStateProvider: DeviceStateProvider? = null
-
     private val envContextInjectionHook = EnvContextInjectionHook(
         getLlmConfig = {
             runCatchingCancellable { RuntimeEnvironment.awaitSettingsGateway().readLlmConfig() }
                 .getOrDefault(RuntimeLlmConfig())
         },
         deviceStateProvider = {
-            deviceStateProvider?.getDeviceState()
-                ?: findService<DeviceStateProvider>()?.getDeviceState()
-                ?: DeviceStateSnapshot()
+            findService<DeviceStateProvider>()?.getDeviceState() ?: DeviceStateSnapshot()
         },
         getConversation = { currentConversation.value },
         virtualDisplayProvider = {
@@ -219,12 +209,11 @@ internal class OkiaSessionAssembler(
         val endpoint = config.endpoint.ifBlank { protocolDefaultEndpointFallback(protocol) }
         val wireProtocol = wireProtocolFor(protocol)
         val saver = ensureImageSaver()
-        val sessionHeaders = OpenCodeHeaders.forEndpoint(endpoint, currentSessionKey())
+        val resolvedHeaders = effectiveHeaders(endpoint, config.headers)
         return Okia.open(wireProtocol, restore) {
             this.endpoint = endpoint
             apiKey = config.apiKey
             model = config.model
-            headers = sessionHeaders
             hooks += killToolResourcesHook
             hooks += fixIncompleteToolCallsHook
             hooks += compactPruningHook
@@ -240,13 +229,31 @@ internal class OkiaSessionAssembler(
             supportsImages = imageLoader != null && config.supportsImages
             thinkingLevel = config.thinkingLevel
             proxy = config.proxy
+            headers = resolvedHeaders
             requestLogger = androidRequestLogger
             repetitionConfig = config.repetitionSensitivity.toRepetitionConfig()
         }
     }
 
-    /** 本会话的稳定标识：优先会话 id；还没有会话 id 时用本装配器生命周期内固定的随机值。 */
-    private val fallbackSessionKey = java.util.UUID.randomUUID().toString()
+    private val fallbackSessionKey = UUID.randomUUID().toString()
+
+    // WHY: user-configured static headers override auto-injected x-opencode-session case-insensitively.
+    internal fun effectiveHeaders(endpoint: String, configuredHeaders: Map<String, String>): Map<String, String> {
+        val sessionHeaders = OpenCodeHeaders.forEndpoint(endpoint, currentSessionKey())
+        if (sessionHeaders.isEmpty()) return configuredHeaders
+        if (configuredHeaders.isEmpty()) return sessionHeaders
+        val merged = LinkedHashMap<String, String>(sessionHeaders.size + configuredHeaders.size)
+        val keyByLower = HashMap<String, String>(sessionHeaders.size + configuredHeaders.size)
+        for (layer in listOf(sessionHeaders, configuredHeaders)) {
+            for ((k, v) in layer) {
+                val lower = k.lowercase()
+                keyByLower.remove(lower)?.let { merged.remove(it) }
+                keyByLower[lower] = k
+                merged[k] = v
+            }
+        }
+        return merged
+    }
 
     private fun currentSessionKey(): String =
         (conversationIdProvider() ?: currentConversation.value?.id)?.takeIf(String::isNotBlank)
@@ -288,18 +295,18 @@ internal class OkiaSessionAssembler(
     ): String {
         val endpoint = config.endpoint.ifBlank { protocolDefaultEndpointFallback(protocol) }
         val wireProtocol = wireProtocolFor(protocol)
-        val sessionHeaders = OpenCodeHeaders.forEndpoint(endpoint, currentSessionKey())
+        val resolvedHeaders = effectiveHeaders(endpoint, config.headers)
         val session = Okia.open(wireProtocol) {
             this.endpoint = endpoint
             apiKey = config.apiKey
             model = config.model
-            headers = sessionHeaders
             idleTimeoutSeconds = config.idleTimeoutSeconds ?: AgentSessionEngine.NO_IDLE_TIMEOUT_SECONDS
             readTimeoutSeconds = AgentSessionEngine.NO_READ_TIMEOUT_SECONDS
             retryPolicy = RetryPolicy(maxAttempts = config.retryMaxAttempts)
             maxTokens = config.maxTokens
             thinkingLevel = config.thinkingLevel
             proxy = config.proxy
+            headers = resolvedHeaders
             requestLogger = androidRequestLogger
             repetitionConfig = config.repetitionSensitivity.toRepetitionConfig()
         }
@@ -388,6 +395,7 @@ internal class OkiaSessionAssembler(
     private val killToolResourcesHook = object : Hooks {
         override suspend fun beforeStop(calls: List<ContentBlock.ToolCall>) {
             Logger.i(LOG_TAG, "beforeStop killing tool resources dispatchedCalls=${calls.size}")
+            onBeforeStop()
             PyRuntime.kill()
             TerminalSessionPool.closeAll()
             SessionRegistry.clear()

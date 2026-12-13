@@ -1,7 +1,3 @@
-// 保护：.zafiro 的导出与检视契约。分区条数被数错、三种空状态被折成一种、
-// 密钥被写进搬家文件、同一张图打成两份、会话里留下绝对路径、只导出对话时丢掉
-// config_id、更高格式版本被当成当前版本、未知分区导致整包失败、路径含 .. 仍被接受、
-// 显式空标记在写出时被重新编码丢掉、引导完成状态没进偏好，这些改动会让检视或下一次恢复做错。
 package com.niki914.zafiro.backup
 
 import com.niki914.okia.message.ContentBlock
@@ -69,6 +65,7 @@ class BackupArchiveTest {
                 "execution_rules" to 2,
                 "takeover_rules" to 3,
                 "masking_rules" to 4,
+                "hooks" to 0,
             ),
             counts,
         )
@@ -101,9 +98,10 @@ class BackupArchiveTest {
             .first() as JsonObject)
         val header = (server["headers"] as JsonObject)["Authorization"] as JsonPrimitive
         val bearer = parseObjectOrNull(result.texts.getValue("mcp_service"))!!["bearerToken"] as JsonPrimitive
+        val modelHeader = ((config["headers"] as JsonObject)["Authorization"] as JsonPrimitive).content
 
         assertEquals(SecretsMode.Stripped, result.summary.secrets)
-        assertEquals(listOf("", "", ""), listOf((config["api_key"] as JsonPrimitive).content, header.content, bearer.content))
+        assertEquals(listOf("", "", "", ""), listOf((config["api_key"] as JsonPrimitive).content, modelHeader, header.content, bearer.content))
         assertEquals("https://example.test", (config["endpoint"] as JsonPrimitive).content)
         val available = (config["available_models"] as JsonArray).map { ((it as JsonObject)["id"] as JsonPrimitive).content }
         assertEquals(listOf("m", "gpt-4o"), available)
@@ -120,8 +118,13 @@ class BackupArchiveTest {
 
         assertEquals(SecretsMode.Included, result.summary.secrets)
         assertEquals(
-            listOf("sk-live", "secret-token", "bearer-live"),
-            listOf((config["api_key"] as JsonPrimitive).content, header.content, bearer.content),
+            listOf("sk-live", "llm-secret", "secret-token", "bearer-live"),
+            listOf(
+                (config["api_key"] as JsonPrimitive).content,
+                ((config["headers"] as JsonObject)["Authorization"] as JsonPrimitive).content,
+                header.content,
+                bearer.content,
+            ),
         )
     }
 
@@ -380,7 +383,7 @@ class BackupArchiveTest {
 
     private fun secretSnapshot(): BackupSnapshot {
         return BackupSnapshot(
-            modelsJson = """{"active_id":"m","prompt":"","configs":[{"id":"m","endpoint":"https://example.test","api_key":"sk-live","available_models":[{"id":"m","source":"custom"},{"id":"gpt-4o","source":"remote"}]}]}""",
+            modelsJson = """{"active_id":"m","prompt":"","configs":[{"id":"m","endpoint":"https://example.test","api_key":"sk-live","headers":{"Authorization":"llm-secret"},"available_models":[{"id":"m","source":"custom"},{"id":"gpt-4o","source":"remote"}]}]}""",
             mcpServersJson = """{"servers":[{"name":"local","url":"http://127.0.0.1","headers":{"Authorization":"secret-token"}}]}""",
             mcpServiceJson = """{"enabled":true,"bearerToken":"bearer-live"}""",
         )

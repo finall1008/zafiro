@@ -12,29 +12,19 @@ import com.niki914.zafiro.service.findService
 import com.niki914.zafiro.service.requireService
 import kotlinx.coroutines.delay
 
-/**
- * 屏幕控制、截图、应用启动与虚拟屏创建之前的知情同意与权限门。
- *
- * 无障碍驱动保持无状态，不认识同意书，也不申请权限。
- *
- * 门禁策略：
- * 1. 知情同意 [ensureConsent]：未获得 Phone Use 知情同意时，任何动作前置向用户弹窗审批。
- * 2. 权限与就绪：
- *    - [Need.Control]：读、点需要无障碍与悬浮窗权限，并等待驱动连接；
- *    - [Need.Capture]：截图需要无障碍权限，并等待驱动连接；
- *    - [Need.VirtualDisplay]：创建虚拟屏需要无障碍与悬浮窗权限，并等待驱动连接；
- *    - [Need.OpenApp]：应用拉起仅需知情同意。
- */
-open class PhoneScreenAccess(
-    private val permissions: () -> PermissionManager = { requireService() },
-    private val settings: () -> XSettings? = { findService() },
-    private val askConsent: suspend () -> ApprovalDecision = {
+open class PhoneScreenAccess {
+    private val permissions: PermissionManager get() = requireService()
+    private val settings: XSettings? get() = findService()
+
+    protected open fun connected(): Boolean = SystemAccessibilityDriver.isConnected
+
+    protected open suspend fun waitUntilConnected(): Boolean =
+        waitForDriverConnected { connected() }
+
+    private suspend fun askConsent(): ApprovalDecision =
         findService<AgentControl>()?.decideApproval(ApprovalRequest.ScreenControlConsent)
             ?: ApprovalDecision.Deny
-    },
-    private val connected: () -> Boolean = { SystemAccessibilityDriver.isConnected },
-    private val waitUntilConnected: suspend () -> Boolean = { waitForDriverConnected(connected) },
-) {
+
     enum class Need { Control, Capture, OpenApp, VirtualDisplay }
 
     open suspend fun prepare(need: Need): PhoneScreenDenial? {
@@ -49,7 +39,7 @@ open class PhoneScreenAccess(
             ensureOne(Permission.ACCESSIBILITY)
         }
         if (waitUntilConnected()) return null
-        if (permissions().status(Permission.ACCESSIBILITY) != PermissionState.GRANTED) {
+        if (permissions.status(Permission.ACCESSIBILITY) != PermissionState.GRANTED) {
             return PhoneScreenDenial(
                 code = "ACCESSIBILITY_UNAVAILABLE",
                 message = "The Zafiro accessibility service is not available. " +
@@ -63,7 +53,7 @@ open class PhoneScreenAccess(
     }
 
     private suspend fun ensureConsent(): PhoneScreenDenial? {
-        if (settings()?.phoneUseConsentGranted?.value == true) return null
+        if (settings?.phoneUseConsentGranted?.value == true) return null
         if (askConsent() != ApprovalDecision.Allow) {
             return PhoneScreenDenial(
                 code = "CONSENT_DENIED",
@@ -72,12 +62,12 @@ open class PhoneScreenAccess(
                     "they can retry or grant them manually in Settings.",
             )
         }
-        settings()?.setPhoneUseConsentGranted(true)
+        settings?.setPhoneUseConsentGranted(true)
         return null
     }
 
     private suspend fun ensureOne(permission: Permission) {
-        val manager = permissions()
+        val manager = permissions
         if (manager.status(permission) == PermissionState.GRANTED) return
         manager.request(permission)
     }
@@ -88,7 +78,7 @@ data class PhoneScreenDenial(
     val message: String,
 )
 
-/** 授权后系统绑定无障碍服务是异步的。300ms 起步，最多再等 9 次。 */
+// WHY: accessibility service binding after grant is asynchronous; poll up to 10x at 300ms intervals.
 internal suspend fun waitForDriverConnected(connected: () -> Boolean): Boolean {
     if (connected()) return true
     delay(300)

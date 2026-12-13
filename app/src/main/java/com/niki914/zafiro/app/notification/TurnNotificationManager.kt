@@ -13,22 +13,8 @@ import com.niki914.zafiro.business.notification.AppNotificationChannel
 import com.niki914.zafiro.business.notification.NotificationChannelManager
 import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.findService
-import com.niki914.zafiro.service.requireService
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * 回合事件即时提醒管理器。
- *
- * 核心职责：
- * 1. 响应式事件分派：监听会话进入等待审批或终态完成事件，向 [NotificationChannelManager] 发送高时效横幅通知；
- * 2. 智能防打扰：当且仅当应用在前台且眼前正展示该会话时静默跳过，避免近距离弹窗骚扰；
- * 3. 宿主隔离：由语音助手发起的回合静默跳过，不向用户弹横幅；
- * 4. 单一口径复用：通知文案与多语言严格复用 [AgentStatusText]；
- * 5. 多会话并存与独立更新：通知 ID 派生自 conversationId.hashCode()，同会话自动刷新覆盖，不同会话独立并存；
- * 6. 点击仅切回前台：对齐常驻通知，不干预导航栈，保持用户原有上下文；
- * 7. 无人值守的运行（定时任务）经 [notifyRegardlessOfSetting] 登记，不受提醒开关约束，
- *    回合结束即注销。
- */
 object TurnNotificationManager {
 
     private const val TAG = "niki914_zafiro_TurnNotificationManager"
@@ -57,7 +43,6 @@ object TurnNotificationManager {
         }
     }
 
-    /** 该会话下一次回合结束前的提醒不看「回合事件提醒」开关。 */
     fun notifyRegardlessOfSetting(conversationId: String) {
         alwaysNotifyIds.add(conversationId)
     }
@@ -97,7 +82,7 @@ object TurnNotificationManager {
         }
 
         val context =
-            app ?: runCatching { requireService<ApplicationService>().getApplication() }.getOrNull()
+            app ?: findService<ApplicationService>()?.getApplication()
             ?: return
         val titleRes = AgentStatusText.resolveTitleResId(state)
         val title = context.getString(titleRes)

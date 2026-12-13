@@ -24,11 +24,6 @@ import com.niki914.zafiro.app.ui.nav.SavedConfigDetailPage
 import com.niki914.zafiro.app.ui.settings.form.EditableSettingsDetailChrome
 import com.niki914.zafiro.app.ui.settings.form.EditableSettingsDetailFormScaffold
 
-/**
- * Saved Configuration 详情页（模板同 McpServerDetailContent）：
- * isCreating = 新建（品牌选择后进入），否则按 configId 加载编辑。
- * 生效中的配置不提供删除入口（右上角无 Delete）。
- */
 @Composable
 fun SavedConfigDetailContent(
     page: SavedConfigDetailPage,
@@ -71,6 +66,7 @@ fun SavedConfigDetailContent(
                 ConfigureEffect.FocusApiKey -> pendingFocusField = ConfigureEditableField.ApiKey
                 ConfigureEffect.FocusEndpoint -> pendingFocusField = ConfigureEditableField.Endpoint
                 ConfigureEffect.FocusProxy -> pendingFocusField = ConfigureEditableField.Proxy
+                ConfigureEffect.FocusHeaders -> pendingFocusField = ConfigureEditableField.Headers
 
                 ConfigureEffect.OnboardingSaveSucceeded,
                 is ConfigureEffect.SaveFailed,
@@ -79,7 +75,6 @@ fun SavedConfigDetailContent(
         }
     }
 
-    // 生效中的配置不提供删除入口
     val isEditingActiveConfig = uiState.editingConfigId != null &&
             uiState.editingConfigId == uiState.activeConfigId
 
@@ -106,6 +101,7 @@ fun SavedConfigDetailContent(
             onEndpointChange = { viewModel.sendIntent(ConfigureIntent.UpdateEndpoint(it)) },
             onModelChange = { viewModel.sendIntent(ConfigureIntent.UpdateModel(it)) },
             onApiKeyChange = { viewModel.sendIntent(ConfigureIntent.UpdateApiKey(it)) },
+            onHeadersChange = { viewModel.sendIntent(ConfigureIntent.UpdateHeaders(it)) },
             onProtocolSelected = { viewModel.sendIntent(ConfigureIntent.SelectProtocol(it)) },
             onThinkingLevelSelected = { viewModel.sendIntent(ConfigureIntent.UpdateThinkingLevel(it)) },
             onSupportsImagesChange = { enabled ->
@@ -190,6 +186,7 @@ private fun SavedConfigDetailContentBody(
     onEndpointChange: (String) -> Unit,
     onModelChange: (String) -> Unit,
     onApiKeyChange: (String) -> Unit,
+    onHeadersChange: (String) -> Unit,
     onProtocolSelected: (String) -> Unit,
     onThinkingLevelSelected: (String) -> Unit,
     onSupportsImagesChange: (Boolean) -> Unit,
@@ -204,7 +201,7 @@ private fun SavedConfigDetailContentBody(
     onSelectCatalogModel: (String) -> Unit = {},
     onShowAddModelDialog: () -> Unit = {},
 ) {
-    // 编辑态不限制端点编辑；新建态仅部分品牌开放自定义端点
+    // WHY: existing configs allow endpoint edits, while new configs follow provider policy.
     val policy = if (!showEndpointOverrideToggle) {
         ConfigurePagePolicy(
             showEndpointSection = true,
@@ -241,6 +238,7 @@ private fun SavedConfigDetailContentBody(
             onModelChange = onModelChange,
             onApiKeyChange = onApiKeyChange,
             onToggleApiKeyVisibility = onToggleApiKeyVisibility,
+            onHeadersChange = onHeadersChange,
             onShowModelCatalogSheet = onShowModelCatalogSheet,
             onShowAddModelDialog = onShowAddModelDialog,
         )

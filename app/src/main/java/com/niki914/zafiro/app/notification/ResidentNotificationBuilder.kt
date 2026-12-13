@@ -7,10 +7,7 @@ import com.niki914.zafiro.app.R
 import com.niki914.zafiro.business.notification.AppNotificationChannel
 import com.niki914.zafiro.business.notification.NotificationChannelManager
 
-/**
- * 常驻保活通知：固定内容，只负责让 [com.niki914.zafiro.runtime.service.AgentRuntimeService] 留在前台。
- * 运行状态与操作按钮由 [LiveNotificationBuilder] 的运行中通知承载。
- */
+// WHY: static foreground keepalive notice only; live run status and approval actions belong to LiveNotificationBuilder.
 object ResidentNotificationBuilder {
 
     const val NOTIFICATION_ID: Int = 1001

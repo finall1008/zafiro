@@ -10,15 +10,18 @@ import com.niki914.okia.message.ContentBlock
 import com.niki914.okia.message.Message
 import com.niki914.okia.message.ThinkingLevel
 import com.niki914.okia.message.contextTokens
+import com.niki914.okia.tooling.ToolExposure
 import com.niki914.okia.tooling.ToolRegistry
 import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.QueuedInput
+import com.niki914.zafiro.api.telemetry.Metrics
 import com.niki914.zafiro.chat.compaction.Compactor
 import com.niki914.zafiro.chat.agentic.IngestedImage
 import com.niki914.zafiro.chat.agentic.PromptComposer
 import com.niki914.zafiro.chat.agentic.PromptComposerInput
 import com.niki914.zafiro.chat.agentic.ToolManager
+import com.niki914.zafiro.chat.agentic.buildin.impl.CodeModeBuiltin
 import com.niki914.zafiro.chat.agentic.shell.TerminalSessionPool
 import com.niki914.zafiro.settings.RuntimeEnvironment
 import com.niki914.zafiro.settings.model.DEFAULT_CONTEXT_WINDOW_TOKENS
@@ -39,21 +42,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
-/**
- * 独立的 Agent 底层会话引擎。
- *
- * 每个 Agent 实例独立持有一份：
- * - 独立的底层 Okia 会话树与 Hooks（[OkiaSessionAssembler]）；
- * - 独立的工具注册表（[ToolRegistrySynchronizer]）；
- * - 独立的流执行管道与回合状态（[LlmStreamPipeline]）。
- */
 class AgentSessionEngine {
     companion object {
         const val LOG_TAG = "niki914_zafiro_AgentSessionEngine"
         const val NO_IDLE_TIMEOUT_SECONDS = Long.MAX_VALUE / 1000
 
-        /** OkHttp 读间隔不设限（0）：上游可能在输出途中停顿较久且不发任何字节，
-         *  卡死判定只交给用户可配的空闲超时，不在传输层另设一道固定上限。 */
+        // WHY: disable OkHttp readTimeout (0) so stalled streams are judged solely by the user-configured idleTimeoutSeconds.
         const val NO_READ_TIMEOUT_SECONDS = 0L
 
         private const val STEERING_IMAGE_MIME = "image/jpeg"
@@ -86,6 +80,7 @@ class AgentSessionEngine {
         imageLoader = imageManager.imageLoader,
         ensureImageSaver = imageManager::ensureImageSaver,
         conversationIdProvider = { conversationIdProvider?.invoke() },
+        onBeforeStop = { toolSynchronizer.codeModeRuntime.abortActive() },
     )
     internal val streamPipeline = LlmStreamPipeline()
 
@@ -117,9 +112,11 @@ class AgentSessionEngine {
     val currentConversation: StateFlow<Conversation?> get() = sessionAssembler.currentConversation
     val keepScreenOn: StateFlow<Boolean> get() = streamPipeline.turnActive
 
-    /** 当前生效配置的上下文窗口；[refresh] 时随配置一起落。读者：`AgentImpl.contextUsage` 的分母。 */
     private val contextWindowFlow = MutableStateFlow(DEFAULT_CONTEXT_WINDOW_TOKENS)
     val contextWindowTokens: StateFlow<Long> = contextWindowFlow.asStateFlow()
+
+    private val activeModelFlow = MutableStateFlow<String?>(null)
+    val activeModel: StateFlow<String?> = activeModelFlow.asStateFlow()
 
     @Volatile
     var boundConfigId: String = ""
@@ -136,6 +133,7 @@ class AgentSessionEngine {
         mcpRefreshScheduler.reset()
         prefixComposer.reset()
         contextWindowFlow.value = DEFAULT_CONTEXT_WINDOW_TOKENS
+        activeModelFlow.value = null
         boundConfigId = ""
         compactor = Compactor(
             summaryGenerator = { systemPrompt, userPrompt ->
@@ -146,10 +144,6 @@ class AgentSessionEngine {
 
     private val refreshMutex = Mutex()
 
-    /**
-     * 预热底层 Okia 会话与 MCP 工具发现。
-     * 幂等调用：无可用会话时触发首轮 refresh；已有会话时不做多余重装配。
-     */
     suspend fun warmup() {
         if (runtimeState == null) {
             runCatchingCancellable {
@@ -168,6 +162,7 @@ class AgentSessionEngine {
             sessionAssembler.validateLlmConfig(llmConfig)
         }
         contextWindowFlow.value = llmConfig.contextWindowTokens
+        activeModelFlow.value = llmConfig.model.trim().takeIf { it.isNotEmpty() }
         compactor.thresholdRatio = llmConfig.compactionThresholdPercent / 100f
         Logger.i(
             LOG_TAG,
@@ -217,7 +212,11 @@ class AgentSessionEngine {
             thinkingLevel = llmConfig.thinkingLevel.takeIf(String::isNotBlank)
                 ?.let(ThinkingLevel::fromWire),
             repetitionSensitivity = llmConfig.repetitionSensitivity,
+            headers = llmConfig.headers,
         )
+
+        val codeModeEnabled = resolvedTools.builtinTools.any { it.name == CodeModeBuiltin.NAME }
+        val mcpExposure = if (codeModeEnabled) ToolExposure.Collapsed else ToolExposure.Direct
 
         val previousSession = runtimeState?.okia
         val activeSession = sessionAssembler.obtainSession(
@@ -226,24 +225,29 @@ class AgentSessionEngine {
             restore = restore,
             forceNew = restore != null,
         )
+        val resolvedEndpoint = configWithoutRuntimePrompt.endpoint.ifBlank {
+            sessionAssembler.protocolDefaultEndpointFallback(protocol)
+        }
         activeSession.update {
-            endpoint = configWithoutRuntimePrompt.endpoint.ifBlank {
-                sessionAssembler.protocolDefaultEndpointFallback(protocol)
-            }
+            endpoint = resolvedEndpoint
             apiKey = configWithoutRuntimePrompt.apiKey
             model = configWithoutRuntimePrompt.model
             idleTimeoutSeconds = configWithoutRuntimePrompt.idleTimeoutSeconds
                 ?: NO_IDLE_TIMEOUT_SECONDS
+            readTimeoutSeconds = NO_READ_TIMEOUT_SECONDS
             retryPolicy = RetryPolicy(maxAttempts = configWithoutRuntimePrompt.retryMaxAttempts)
             maxTokens = configWithoutRuntimePrompt.maxTokens
             thinkingLevel = configWithoutRuntimePrompt.thinkingLevel
             repetitionConfig = configWithoutRuntimePrompt.repetitionSensitivity.toRepetitionConfig()
             proxy = configWithoutRuntimePrompt.proxy
+            headers = sessionAssembler.effectiveHeaders(resolvedEndpoint, configWithoutRuntimePrompt.headers)
             supportsImages =
                 sessionAssembler.isImageSupported(configWithoutRuntimePrompt.supportsImages)
             mcpServers = toolSynchronizer.toOkiaMcpServers(resolvedTools.mcpServers)
+            mcpToolExposure = mcpExposure
         }
         toolSynchronizer.syncLocalTools(resolvedTools)
+        toolSynchronizer.syncMcpToolExposure(mcpExposure)
         val mcpSignature = toolSynchronizer.mcpServersSignature(resolvedTools.mcpServers)
         mcpRefreshScheduler.schedule(
             activeSession,
@@ -278,9 +282,6 @@ class AgentSessionEngine {
 
     suspend fun snapshot(): LlmRuntimeSnapshot? = runtimeState?.snapshot
 
-    /**
-     * 确保存在一个可用会话实例（无则建空实例）并返回其树 id。
-     */
     suspend fun ensureSession(): String {
         if (okia == null) {
             refresh()
@@ -289,9 +290,6 @@ class AgentSessionEngine {
             ?: error("session not available")
     }
 
-    /**
-     * 恢复会话：以快照重建实例。
-     */
     suspend fun openSession(restore: SessionSnapshot) {
         val startedAtMs = System.currentTimeMillis()
         prefixComposer.reset()
@@ -307,10 +305,6 @@ class AgentSessionEngine {
         )
     }
 
-    /**
-     * 跑一轮。[steering] 是回合内插话的来源（见 [SteeringSource]）：引擎在安全边界取走
-     * 排队的插话，按普通用户消息编码后注入同一回合；null = 本回合不接受插话。
-     */
     fun stream(
         query: String,
         images: List<ContentBlock.Image> = emptyList(),
@@ -356,7 +350,16 @@ class AgentSessionEngine {
 
             val notifications = TerminalSessionPool.drainPendingNotifications()
             val mcpNotice = prefixComposer.mcpNotice(state.okia)
-            val injection = prefixComposer.buildInjectionPrefixes(files, mcpNotice, notifications)
+            val codemodeNotice = prefixComposer.codemodeNamespaceNotice(
+                codeModeEnabled = toolSynchronizer.isCodeModeEnabled(state.snapshot.tools),
+                tools = state.snapshot.tools,
+            )
+            val injection = prefixComposer.buildInjectionPrefixes(
+                files = files,
+                mcpNotice = mcpNotice,
+                notifications = notifications,
+                codemodeNotice = codemodeNotice,
+            )
             if (injection != null) {
                 Logger.i(
                     LOG_TAG,
@@ -374,12 +377,15 @@ class AgentSessionEngine {
             val currentSession = state.okia
             val contextTokens = contextTokensOf(currentSession.conversation.value) ?: 0L
             val contextWindow = contextWindowTokens.value
-            compactor.compact(
+            val autoCompacted = compactor.compact(
                 session = currentSession,
                 force = false,
                 contextTokens = contextTokens,
                 contextWindow = contextWindow,
             )
+            if (autoCompacted) {
+                Metrics.chatCompact("auto")
+            }
 
             streamPipeline.execute(
                 session = state.okia,
@@ -411,7 +417,6 @@ class AgentSessionEngine {
         }
     }.flowOn(Dispatchers.IO)
 
-    /** 插话 → 用户消息：文件引用与首条输入同口径（`<zfr-files>` 前缀），图片随消息内容块。 */
     private fun steeringMessage(input: QueuedInput): Message.User {
         val prefix = prefixComposer.buildInjectionPrefixes(input.files, null, emptyList())
         val text = if (prefix != null) prefix + "\n\n" + input.text else input.text
@@ -429,6 +434,7 @@ class AgentSessionEngine {
 
     suspend fun closeSession() {
         Logger.i(LOG_TAG, "close session requested tenantId=$tenantId")
+        toolSynchronizer.codeModeRuntime.reset()
         TerminalSessionPool.closeTenantSessions(tenantId)
         sessionAssembler.closeSession()
         prefixComposer.reset()
@@ -439,9 +445,11 @@ class AgentSessionEngine {
 
     suspend fun resetConversation() {
         Logger.i(LOG_TAG, "reset conversation requested")
+        toolSynchronizer.codeModeRuntime.reset()
         sessionAssembler.resetConversation()
         prefixComposer.reset()
         runtimeState = null
+        activeModelFlow.value = null
         boundConfigId = ""
         Logger.i(LOG_TAG, "reset conversation done")
     }
@@ -494,6 +502,9 @@ class AgentSessionEngine {
             (entry.message as? Message.Assistant)?.message?.usage?.contextTokens
         }
     }
+
+    fun classifyToolForTelemetry(toolName: String): String =
+        toolSynchronizer.classifyToolForTelemetry(toolName)
 
     internal fun validateLlmConfig(config: RuntimeLlmConfig) =
         sessionAssembler.validateLlmConfig(config)

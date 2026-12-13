@@ -28,20 +28,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Anthropic Messages API 协议层测试（fixture 单测，不碰网络）。
- * 流 fixture 对齐实测 DeepSeek /anthropic 网关字节流（2026-08-18）：
- * 命名事件 message_start / content_block_start / content_block_delta /
- * content_block_stop / message_delta / message_stop / ping。
- */
-// 保护：Anthropic 请求体构建（签名思考回带、无签名思考丢弃、严格交替）与流解析
 class AnthropicMessagesProtocolTest {
 
     private val protocol = AnthropicMessagesProtocol()
 
-    // ── helpers ────────────────────────────────────────────────────────────
-
-    /** 构造 named-event SSE 流：固定 event 行 + data 行 + 空行边界。 */
     private fun sse(vararg payloads: Pair<String, String>): Flow<SseLine> =
         buildList {
             payloads.forEach { (event, data) ->
@@ -90,7 +80,6 @@ class AnthropicMessagesProtocolTest {
     private fun messagesOf(request: HttpRequest): List<JsonObject> =
         body(request)["messages"]!!.jsonArray.map { it.jsonObject }
 
-    // 完整文本回合的流序列（实测形态）
     private fun textTurnStream(text: String): List<Pair<String, String>> = listOf(
         ev(
             "message_start",
@@ -113,18 +102,14 @@ class AnthropicMessagesProtocolTest {
         ev("message_stop", """{"type":"message_stop"}""")
     )
 
-    // ── buildRequest：请求外壳 ────────────────────────────────────────────
-
     @Test
     fun requestShellCarriesEndpointAndAnthropicHeaders() {
         val request =
             runBlocking { protocol.buildRequest(snapshot(apiKey = "sk-abc"), emptyList()) }
         assertEquals("https://api.deepseek.com/anthropic/v1/messages", request.url)
         assertEquals("POST", request.method)
-        // 认证走 x-api-key + 固定 anthropic-version 版本头
         assertEquals("sk-abc", request.headers["x-api-key"])
         assertEquals("2023-06-01", request.headers["anthropic-version"])
-        // x-api-key 命中通用 -key 片段脱敏
         assertTrue(request.toString().contains("x-api-key=██"))
     }
 
@@ -140,7 +125,7 @@ class AnthropicMessagesProtocolTest {
         assertEquals("deepseek-v4-flash", json["model"]!!.jsonPrimitive.content)
         assertEquals(512, json["max_tokens"]!!.jsonPrimitive.content.toInt())
         assertEquals(true, json["stream"]!!.jsonPrimitive.content.toBoolean())
-        // system 是顶层字段，用块数组形态承载 cache_control breakpoint（prompt caching）
+        // WHY: top-level system uses block array form to carry the prompt-caching ephemeral breakpoint.
         val system = json["system"]!!.jsonArray.single().jsonObject
         assertEquals("text", system["type"]!!.jsonPrimitive.content)
         assertEquals("你简短", system["text"]!!.jsonPrimitive.content)
@@ -149,8 +134,6 @@ class AnthropicMessagesProtocolTest {
             system["cache_control"]!!.jsonObject["type"]!!.jsonPrimitive.content
         )
     }
-
-    // ── buildRequest：消息映射与合并 ─────────────────────────────────────
 
     @Test
     fun userMessageMapsToTextBlock() {
@@ -187,7 +170,7 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun unsignedThinkingDroppedNotConvertedToText() {
-        // 无 signature 的思考不能回带（Anthropic 要求签名），转文本会让模型把推理写进回答
+        // WHY: Anthropic requires a signature to replay thinking; drop unsigned thinking instead of leaking reasoning into text.
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
@@ -201,7 +184,7 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun assistantWithOnlyUnsignedThinkingIsSkipped() {
-        // 中断在思考阶段的回复只剩无签名思考：映射为空 content 会被 Anthropic 400
+        // WHY: Anthropic rejects empty assistant content arrays when only unsigned thinking remained.
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
@@ -238,7 +221,7 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun toolResultsMergeIntoUserMessage() {
-        // Anthropic 严格交替：连续 ToolResult + assistant 前后不插空 user
+        // WHY: Anthropic enforces strict role alternation, so consecutive tool results merge into one user message.
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
@@ -250,7 +233,7 @@ class AnthropicMessagesProtocolTest {
             )
         }
         val messages = messagesOf(request)
-        assertEquals(2, messages.size)  // assistant + 合并后的 user
+        assertEquals(2, messages.size)
         assertEquals("assistant", messages[0]["role"]!!.jsonPrimitive.content)
         assertEquals("user", messages[1]["role"]!!.jsonPrimitive.content)
         val blocks = messages[1]["content"]!!.jsonArray.map { it.jsonObject }
@@ -259,14 +242,13 @@ class AnthropicMessagesProtocolTest {
         assertEquals("tool_result", first["type"]!!.jsonPrimitive.content)
         assertEquals("toolu_1", first["tool_use_id"]!!.jsonPrimitive.content)
         assertEquals("""{"temp":26}""", first["content"]!!.jsonPrimitive.content)
-        // 失败结果标记 is_error
         val second = blocks[1]
         assertEquals(true, second["is_error"]!!.jsonPrimitive.content.toBoolean())
     }
 
     @Test
     fun toolResultsAndFollowingUserTextShareOneMessage() {
-        // 工具结果后跟用户输入：并入同一 user 消息（Anthropic 不允许连续 user）
+        // WHY: Anthropic disallows consecutive user messages, so tool results and trailing user text merge.
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
@@ -287,7 +269,6 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun consecutiveSameRoleMessagesMerge() {
-        // 防御：恢复的历史出现连续 assistant / user 时合并（严格交替规则）
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
@@ -302,10 +283,8 @@ class AnthropicMessagesProtocolTest {
         val messages = messagesOf(request)
         assertEquals(2, messages.size)
         val assistantBlocks = messages[0]["content"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(2, assistantBlocks.size)  // a + b 合并进同一 assistant
+        assertEquals(2, assistantBlocks.size)
     }
-
-    // ── buildRequest：tools ───────────────────────────────────────────────
 
     @Test
     fun toolsSerializeWithInputSchema() {
@@ -320,10 +299,8 @@ class AnthropicMessagesProtocolTest {
         val t = body(request)["tools"]!!.jsonArray[0].jsonObject
         assertEquals("get_weather", t["name"]!!.jsonPrimitive.content)
         assertEquals("object", t["input_schema"]!!.jsonObject["type"]!!.jsonPrimitive.content)
-        assertNull(t["type"])  // Anthropic 工具无 type 字段
+        assertNull(t["type"])
     }
-
-    // ── parseStream：文本 ─────────────────────────────────────────────────
 
     @Test
     fun textTurnEmitsDeltasAndCompletedStop() = runTest {
@@ -339,10 +316,7 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun cacheTokensPreservedWhenMessageDeltaOmitsCacheFields() = runTest {
-        // CR5 回归：真实 Anthropic API 的 message_delta.usage 只携带 output_tokens，
-        // cache 字段仅在 message_start 出现。原实现 delta 缺失字段读 0 并整体覆盖
-        // state.usage，prompt caching 下 cacheRead/cacheWrite 每轮清零。delta 明确
-        // 携带新值（含 0）时以新值覆盖（textTurnStream fixture 断言覆盖）。
+        // WHY: message_delta.usage omits cache fields, so parseStream must preserve prior cacheRead/cacheWrite counts from message_start.
         val events = parse(
             ev(
                 "message_start",
@@ -465,8 +439,6 @@ class AnthropicMessagesProtocolTest {
         )
     }
 
-    // ── parseStream：终态与失败 ───────────────────────────────────────────
-
     @Test
     fun maxTokensStopMapsToLength() = runTest {
         val events = parse(
@@ -504,8 +476,7 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun overloadedStreamErrorIsMarkedRetryable() = runTest {
-        // Anthropic 官方临时错误（overloaded 对应 529）：HTTP 200 后 SSE error event
-        // 仍可达，retryable 标志让 loop 走可重试分类（问题 2）
+        // WHY: Anthropic overloaded_error can arrive over an HTTP 200 SSE stream and must be marked retryable.
         val events = parse(
             ev(
                 "error",
@@ -518,7 +489,6 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun clientStreamErrorIsNotRetryable() = runTest {
-        // 客户端错误类型（invalid_request_error）：不可重试；message 从嵌套 error 对象解析
         val events = parse(
             ev(
                 "error",
@@ -532,7 +502,6 @@ class AnthropicMessagesProtocolTest {
 
     @Test
     fun streamEndWithoutMessageStopEmitsError() = runTest {
-        // message_start 后直接 EOF：协议不完整
         val events = parse(
             ev("message_start", """{"type":"message_start","message":{"model":"m"}}""")
         )
@@ -556,10 +525,6 @@ class AnthropicMessagesProtocolTest {
         ).toList()
         assertTrue(events.single() is ProtocolEvent.Error)
     }
-
-    // ── 身份 / encodeToolResult ───────────────────────────────────────────
-
-    // ── 工具结果多图 ────────────────────────────────────────────────
 
     private fun loaderOf(vararg missing: String) = ImageLoader { path ->
         if (path in missing) null else path.toByteArray()
@@ -585,7 +550,7 @@ class AnthropicMessagesProtocolTest {
         val blocks = messagesOf(request).single()["content"]!!.jsonArray.map { it.jsonObject }
         assertEquals("tool_result", blocks[0]["type"]!!.jsonPrimitive.content)
         val content = blocks[0]["content"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(3, content.size)  // text + 2 image
+        assertEquals(3, content.size)
         assertEquals("text", content[0]["type"]!!.jsonPrimitive.content)
         assertEquals("image", content[1]["type"]!!.jsonPrimitive.content)
         assertEquals("image", content[2]["type"]!!.jsonPrimitive.content)
@@ -614,13 +579,10 @@ class AnthropicMessagesProtocolTest {
         )
         val blocks = messagesOf(request).single()["content"]!!.jsonArray.map { it.jsonObject }
         val content = blocks[0]["content"]!!.jsonArray.map { it.jsonObject }
-        // 逐张降级：text（含注记）+ 1 张成功图
         assertEquals(2, content.size)
         assertTrue(content[0]["text"]!!.jsonPrimitive.content.contains("[image omitted"))
         assertEquals("image", content[1]["type"]!!.jsonPrimitive.content)
     }
-
-    // ── 用户消息多图 ────────────────────────────────────────────────────────
 
     @Test
     fun userMessageEncodesAllImagesAsImageBlocks() = runBlocking {
@@ -663,7 +625,6 @@ class AnthropicMessagesProtocolTest {
             )
         )
         val content = messagesOf(request).single()["content"]!!.jsonArray.map { it.jsonObject }
-        // 逐张降级：text + 独立 text note + 1 张成功图
         assertEquals(3, content.size)
         assertEquals("text", content[0]["type"]!!.jsonPrimitive.content)
         assertEquals("look", content[0]["text"]!!.jsonPrimitive.content)
@@ -681,8 +642,6 @@ class AnthropicMessagesProtocolTest {
         assertEquals(1, content.size)
         assertEquals("image", content[0]["type"]!!.jsonPrimitive.content)
     }
-
-    // ── thinking level：请求体 thinking + output_config.effort ─────────
 
     @Test
     fun thinkingLevelOmittedByDefault() = runBlocking {
@@ -712,5 +671,28 @@ class AnthropicMessagesProtocolTest {
         val thinking = body(request)["thinking"]!!.jsonObject
         assertEquals("disabled", thinking["type"]!!.jsonPrimitive.content)
         assertTrue(body(request)["output_config"] == null)
+    }
+
+    @Test
+    fun customHeadersOverrideBuiltInAnthropicHeadersCaseInsensitively() = runBlocking {
+        val request = protocol.buildRequest(
+            snapshot(
+                apiKey = "sk-builtin",
+                headers = mapOf(
+                    "X-Api-Key" to "sk-custom",
+                    "anthropic-version" to "2024-01-01",
+                    "x-opencode-session" to "sess-1"
+                )
+            ),
+            emptyList()
+        )
+        assertEquals(
+            mapOf(
+                "X-Api-Key" to "sk-custom",
+                "anthropic-version" to "2024-01-01",
+                "x-opencode-session" to "sess-1"
+            ),
+            request.headers
+        )
     }
 }
