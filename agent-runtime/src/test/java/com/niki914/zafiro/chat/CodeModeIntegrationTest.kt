@@ -23,7 +23,9 @@ import com.niki914.zafiro.chat.agentic.PromptComposerInput
 import com.niki914.zafiro.chat.agentic.buildin.TextToolResult
 import com.niki914.zafiro.chat.agentic.buildin.impl.CodeModeBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.NotifyBuiltin
+import com.niki914.zafiro.chat.agentic.buildin.impl.ScreenshotBuiltin
 import com.niki914.zafiro.chat.agentic.buildin.impl.ShellBuiltin
+import com.niki914.zafiro.chat.agentic.buildin.impl.ViewImageBuiltin
 import com.niki914.zafiro.chat.agentic.codemode.CodeModeResultFormatter
 import com.niki914.zafiro.chat.agentic.codemode.CodeModeToolCatalogAdapter
 import com.niki914.zafiro.chat.util.SilentLoggerRule
@@ -263,5 +265,22 @@ class CodeModeIntegrationTest {
         val result = bundle.tools.first { it.name == "text_tool" }
             .execute(JsonObject(emptyMap()), CodeModeToolContext("text_tool", 1))
         assertEquals(JsonPrimitive("hello"), result)
+    }
+
+    @Test
+    fun synchronizer_keepsImageToolsDirectWhenCodeModeEnabled() {
+        var currentTools: ResolvedTools? = null
+        val synchronizer = ToolRegistrySynchronizer { currentTools }
+        currentTools = ResolvedTools(
+            builtinTools = listOf(
+                LocalTool.Builtin("codemode", "cm", CodeModeBuiltin()),
+                LocalTool.Builtin("view_image", "vi", ViewImageBuiltin()),
+                LocalTool.Builtin("screenshot", "sc", ScreenshotBuiltin()),
+            ),
+        )
+        synchronizer.syncLocalTools(currentTools!!)
+
+        assertEquals(ToolExposure.Direct, synchronizer.toolRegistry.find("view_image")?.descriptor?.exposure)
+        assertEquals(ToolExposure.Direct, synchronizer.toolRegistry.find("screenshot")?.descriptor?.exposure)
     }
 }

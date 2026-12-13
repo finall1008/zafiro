@@ -22,8 +22,8 @@ internal object CodeModeToolCatalogAdapter {
     private const val NAMESPACE_BUILTIN = "builtin"
     private const val NAMESPACE_CUSTOM_PY = "custom_py"
 
-    // WHY: write/edit 是常驻直调工具，不进 codemode 目录（避免脚本内批量落盘绕过直调面的可见性）。
-    private val CODEMODE_EXCLUDED_LOCAL_NAMES = setOf("codemode", "write", "edit")
+    // WHY: write/edit 是常驻直调工具（避免脚本内批量落盘绕过直调面可见性）；view_image/screenshot 返回图片块，codemode 文本通道不支持图片回传，必须走原生直调。
+    private val CODEMODE_EXCLUDED_LOCAL_NAMES = setOf("codemode", "write", "edit", "view_image", "screenshot")
 
     fun build(
         toolRegistry: ToolRegistry,
