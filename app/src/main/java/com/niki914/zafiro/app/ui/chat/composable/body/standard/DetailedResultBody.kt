@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.zafiro.app.ui.chat.composable.text.ToolResultText
 import com.niki914.zafiro.app.ui.chat.helper.CopyBtnGap
 import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
@@ -37,7 +37,7 @@ internal fun DetailedResultBody(
             .fillMaxWidth()
             .background(
                 containerColor,
-                RoundedCornerShape(16.dp),
+                G2CardShape(16.dp),
             )
             .tapToOpenViewer(enabled = canOpenViewer) {
                 openViewer(ViewerContent.Text(ui.text))

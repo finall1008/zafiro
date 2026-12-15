@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -26,17 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.emptyBackdrop
-import com.kyant.backdrop.drawBackdrop
+import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teak.common.material.TeakGlassPanel
+import com.aritxonly.teak.common.navigation.teakFloatingNavigationShadow
 import com.niki914.uikit.base.LocalAppDarkTheme
-import com.niki914.uikit.base.LocalThemeStyle
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.infra.LiquidGlassPresets
-import com.niki914.uikit.infra.LocalScreenBackdrop
-import com.niki914.uikit.infra.shape.G2FieldShape
+import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.uikit.menu.ZafiroMenuItem
 
 @Composable
@@ -93,63 +87,28 @@ fun ComposerSuggestionPanel(
         exit = fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(150)) { it / 3 },
         modifier = modifier,
     ) {
-        val themeStyle = LocalThemeStyle.current
         val isDarkTheme = LocalAppDarkTheme.current
-        val colorScheme = MaterialTheme.colorScheme
-        val panelShape = G2FieldShape(20.dp)
+        val panelShape = remember { G2CardShape(20.dp) }
+        val panelSolidColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
-        when (themeStyle) {
-            ThemeStyle.LiquidGlass -> {
-                val glassStyle = LiquidGlassPresets.Popover
-                val resolvedBackdrop = LocalScreenBackdrop.current ?: remember { emptyBackdrop() }
-                val surfaceColor = glassStyle.surfaceColor(isDarkTheme, colorScheme)
-
-                Box(
-                    modifier = Modifier
-                        .width(240.dp)
-                        .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        )
-                        .drawBackdrop(
-                            backdrop = resolvedBackdrop,
-                            shape = { panelShape },
-                            highlight = { glassStyle.highlight(isDarkTheme) },
-                            shadow = null,
-                            effects = { glassStyle.applyEffects(this, isDarkTheme) },
-                            onDrawSurface = { drawRect(surfaceColor) },
-                        )
-                        .clip(panelShape),
-                ) {
-                    SuggestionList(
-                        suggestions = displaySuggestions,
-                        onSelectSuggestion = onSelectSuggestion,
-                    )
-                }
-            }
-
-            ThemeStyle.Material3,
-            ThemeStyle.Material3Expressive -> {
-                Surface(
-                    modifier = Modifier
-                        .width(240.dp)
-                        .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        ),
-                    shape = panelShape,
-                    color = colorScheme.surfaceContainerHigh,
-                ) {
-                    SuggestionList(
-                        suggestions = displaySuggestions,
-                        onSelectSuggestion = onSelectSuggestion,
-                    )
-                }
-            }
+        TeakGlassPanel(
+            modifier = Modifier
+                .width(240.dp)
+                .teakFloatingNavigationShadow(shape = panelShape, isDark = isDarkTheme)
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                ),
+            shape = panelShape,
+            solid = LocalTeakBackdrop.current == null,
+            solidColor = panelSolidColor,
+        ) {
+            SuggestionList(
+                suggestions = displaySuggestions,
+                onSelectSuggestion = onSelectSuggestion,
+            )
         }
     }
 }

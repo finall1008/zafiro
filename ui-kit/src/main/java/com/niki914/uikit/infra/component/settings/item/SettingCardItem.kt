@@ -15,14 +15,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Icon
@@ -31,16 +27,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -57,14 +52,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.control.ZafiroSlider
 import com.niki914.uikit.control.ZafiroSwitch
 import com.niki914.uikit.infra.component.SettingsItemSurface
 import com.niki914.uikit.infra.shape.G2CardShape
-import kotlin.math.abs
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import kotlin.math.roundToInt
 
 private enum class SettingHeaderSlotId {
@@ -87,12 +80,13 @@ fun SettingCardItem(
     enabled: Boolean = true,
     isStandaloneCard: Boolean = false,
     shape: Shape = G2CardShape(SettingsTokens.CardCornerRadius),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     highlightPulseKey: Any? = null,
     highlightPulseDurationMillis: Int = 500,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     hapticFeedbackType: HapticFeedbackType? = HapticFeedbackType.ContextClick,
+    titleColor: Color? = null,
 ) {
     val isExpandable = expandableSlot !is SettingExpandableSlot.None
 
@@ -135,9 +129,7 @@ fun SettingCardItem(
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val animatedChevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) {
-            if (isRtl) -90f else 90f
-        } else 0f,
+        targetValue = if (isExpanded) 90f else if (isRtl) 180f else 0f,
         animationSpec = tween(
             durationMillis = SettingsTokens.ArrowAnimationDurationMs,
             easing = FastOutSlowInEasing,
@@ -159,7 +151,7 @@ fun SettingCardItem(
             enabled = enabled,
             contentPadding = SettingsTokens.ContentPadding,
             minHeight = SettingsTokens.ItemMinHeight,
-            shape = if (isStandaloneCard) shape else MaterialTheme.shapes.extraSmall,
+            shape = if (isStandaloneCard) shape else RectangleShape,
             highlightPulseKey = highlightPulseKey,
             highlightPulseDurationMillis = highlightPulseDurationMillis,
             onClick = effectiveOnClick,
@@ -175,6 +167,7 @@ fun SettingCardItem(
                 trailingSlot = effectiveTrailingSlot,
                 animatedChevronRotation = animatedChevronRotation,
                 enabled = enabled,
+                titleColor = titleColor,
                 onCardClick = effectiveOnClick,
                 onTrailingBoundsChanged = { trailingActionBounds = it },
             )
@@ -434,25 +427,36 @@ private fun SettingLeadingSlotContent(
         }
 
         is SettingLeadingSlot.CircularIcon -> {
+            val baseContainer = leadingSlot.containerColor
+                ?: MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+            val resolvedContainer = if (enabled) {
+                baseContainer
+            } else {
+                baseContainer.copy(alpha = baseContainer.alpha * 0.5f)
+            }
+            val baseTint = leadingSlot.tint ?: MaterialTheme.colorScheme.primary
+            val resolvedTint = if (enabled) baseTint else baseTint.copy(alpha = 0.38f)
+            val iconShape = G2CardShape(SettingsTokens.CircularIconCornerRadius)
+
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(SettingsTokens.CircularIconContainerSize)
-                    .clip(CircleShape)
-                    .background(leadingSlot.containerColor ?: MaterialTheme.colorScheme.surfaceContainerHighest),
+                    .clip(iconShape)
+                    .background(resolvedContainer, iconShape),
             ) {
                 if (leadingSlot.painter != null) {
                     Icon(
                         painter = leadingSlot.painter,
                         contentDescription = leadingSlot.contentDescription,
-                        tint = leadingSlot.tint ?: defaultTint,
+                        tint = resolvedTint,
                         modifier = Modifier.size(SettingsTokens.CircularIconInnerSize),
                     )
                 } else if (leadingSlot.imageVector != null) {
                     Icon(
                         imageVector = leadingSlot.imageVector,
                         contentDescription = leadingSlot.contentDescription,
-                        tint = leadingSlot.tint ?: defaultTint,
+                        tint = resolvedTint,
                         modifier = Modifier.size(SettingsTokens.CircularIconInnerSize),
                     )
                 }
@@ -498,7 +502,10 @@ private fun SettingCenterContent(
     Column(verticalArrangement = Arrangement.spacedBy(SettingsTokens.TextSpacing)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = SettingsTokens.TitleFontSize),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = SettingsTokens.TitleFontSize,
+                fontWeight = FontWeight.Medium,
+            ),
             color = finalTitleColor,
             maxLines = SettingsTokens.MaxTitleLines,
             overflow = TextOverflow.Ellipsis,
@@ -506,7 +513,11 @@ private fun SettingCenterContent(
         if (!summary.isNullOrBlank()) {
             Text(
                 text = summary,
-                modifier = Modifier.padding(start = SettingsTokens.SummaryStartIndent),
+                modifier = if (SettingsTokens.SummaryStartIndent > 0.dp) {
+                    Modifier.padding(start = SettingsTokens.SummaryStartIndent)
+                } else {
+                    Modifier
+                },
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = SettingsTokens.SummaryFontSize,
                     lineHeight = SettingsTokens.SummaryLineHeight,
@@ -566,7 +577,12 @@ private fun SettingTrailingActionContent(
     actionColor: Color? = null,
     onCardClick: (() -> Unit)? = null,
 ) {
-    val defaultIconTint = actionColor ?: if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+    val defaultIconTint = actionColor ?: if (enabled) {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f)
+    }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     when (trailingSlot) {
         is SettingTrailingSlot.None -> Unit
@@ -574,7 +590,7 @@ private fun SettingTrailingActionContent(
         is SettingTrailingSlot.Chevron -> {
             val rotation = if (trailingSlot.rotationZ != 0f) trailingSlot.rotationZ else animatedChevronRotation
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = trailingSlot.tint ?: defaultIconTint,
                 modifier = Modifier
@@ -587,7 +603,7 @@ private fun SettingTrailingActionContent(
             if (trailingSlot.showChevron) {
                 val rotation = if (trailingSlot.chevronRotationZ != 0f) trailingSlot.chevronRotationZ else animatedChevronRotation
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = MiuixIcons.ChevronForward,
                     contentDescription = null,
                     tint = defaultIconTint,
                     modifier = Modifier
@@ -608,10 +624,12 @@ private fun SettingTrailingActionContent(
         is SettingTrailingSlot.ActionText -> {
             if (trailingSlot.showChevron) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = MiuixIcons.ChevronForward,
                     contentDescription = null,
                     tint = defaultIconTint,
-                    modifier = Modifier.size(SettingsTokens.ChevronSize),
+                    modifier = Modifier
+                        .size(SettingsTokens.ChevronSize)
+                        .graphicsLayer { if (isRtl) rotationZ = 180f },
                 )
             }
         }
@@ -635,32 +653,25 @@ private fun SettingExpandableSlotContent(
         is SettingExpandableSlot.None -> Unit
 
         is SettingExpandableSlot.Slider -> {
-            val isLiquid = resolvedUiStyle(UiStylePart.Slider) == ThemeStyle.LiquidGlass
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
                         horizontal = SettingsTokens.ContentPaddingStart,
-                        vertical = if (isLiquid && expandableSlot.steps > 0) 12.dp else 8.dp,
+                        vertical = 8.dp,
                     ),
-                verticalAlignment = if (isLiquid && expandableSlot.steps > 0) Alignment.Top else Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!expandableSlot.startLabel.isNullOrBlank()) {
-                    Box(
-                        modifier = if (isLiquid && expandableSlot.steps > 0) Modifier.height(44.dp) else Modifier,
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(
-                            text = expandableSlot.startLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 16.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
-                        )
-                    }
+                    Text(
+                        text = expandableSlot.startLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 16.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
+                    )
                 }
 
                 ZafiroSlider(
@@ -677,20 +688,15 @@ private fun SettingExpandableSlotContent(
                 )
 
                 if (!expandableSlot.endLabel.isNullOrBlank()) {
-                    Box(
-                        modifier = if (isLiquid && expandableSlot.steps > 0) Modifier.height(44.dp) else Modifier,
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        Text(
-                            text = expandableSlot.endLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 16.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
-                        )
-                    }
+                    Text(
+                        text = expandableSlot.endLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
+                    )
                 }
             }
         }

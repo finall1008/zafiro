@@ -1,20 +1,13 @@
 package com.niki914.uikit.control
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ZafiroLoadingIndicator(
     modifier: Modifier = Modifier,
@@ -23,16 +16,13 @@ fun ZafiroLoadingIndicator(
     petalSize: Dp = size,
     strokeWidth: Dp = 3.dp,
 ) {
-    if (resolvedUiStyle(UiStylePart.Loading) == ThemeStyle.Material3Expressive) {
-        LoadingIndicator(
-            modifier = modifier.size(petalSize),
-            color = color,
-        )
-    } else {
-        CircularProgressIndicator(
-            modifier = modifier.size(size),
-            color = color,
-            strokeWidth = strokeWidth,
-        )
-    }
+    val resolvedSize = minOf(size, petalSize)
+    val dotSize = (strokeWidth * 1.4f).coerceAtLeast(3.dp)
+    InfiniteProgressIndicator(
+        modifier = modifier,
+        color = color,
+        size = resolvedSize,
+        strokeWidth = strokeWidth,
+        orbitingDotSize = dotSize,
+    )
 }

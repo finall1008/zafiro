@@ -5,11 +5,8 @@ import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -46,9 +44,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
 import com.niki914.uikit.menu.ZafiroDropdownMenu
 import com.niki914.uikit.menu.ZafiroMenuItem
 import com.niki914.uikit.menu.ZafiroMenuAlignment
@@ -58,7 +53,7 @@ import com.niki914.uikit.screen.ZafiroScreenTitle
 import com.niki914.uikit.screen.ZafiroScreenTitleContent
 import com.niki914.uikit.screen.ZafiroScreenTitleText
 import com.niki914.uikit.screen.rememberZafiroScreenState
-import com.niki914.uikit.infra.TitleDirection
+import com.niki914.uikit.screen.TitleDirection
 import com.niki914.uikit.infra.nav.LocalNavigationController
 import com.niki914.uikit.infra.nav.LocalNavigationEntry
 import com.niki914.uikit.infra.nav.LocalPageTitle
@@ -69,6 +64,9 @@ import com.niki914.zafiro.app.crash.CrashRecorder
 import com.niki914.zafiro.app.telemetry.toTelemetryName
 import com.niki914.zafiro.app.crash.CrashReport
 import com.niki914.zafiro.app.crash.CrashReportDialog
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import com.niki914.zafiro.app.ui.chat.composable.text.LocalMarkdownScale
 import com.niki914.zafiro.app.ui.helper.ZafiroToast
 import com.niki914.zafiro.app.ui.model.AppLaunchDecision
@@ -107,7 +105,6 @@ fun ZafiroApp(
     val themePrefs = ThemeController.prefs
     val markdownScale by XRepo.markdownScaleSetting.collectAsState()
     val isDarkTheme = themePrefs.resolveDarkTheme(systemDarkTheme)
-    val actionIconTint = if (isDarkTheme) Color.White else Color.Black
     val rootBackToHomeWindowMillis = 2_000L
     val pageChromeHost = rememberPageChromeHost()
     var chromeMenuExpanded by remember { mutableStateOf(false) }
@@ -325,13 +322,10 @@ fun ZafiroApp(
             darkTheme = isDarkTheme,
             dynamicColor = themePrefs.seedColor == null,
             seedColor = seedColor,
-            themeStyle = themePrefs.themeStyle,
-            uiStyleLookup = ThemeController.uiStyleLookup(),
         ) {
-            val plateIsLiquid = resolvedUiStyle(UiStylePart.TopBarPlate) == ThemeStyle.LiquidGlass
-            val shouldFadeRightButton = plateIsLiquid && isChromeMenuOpen
+            val actionIconTint = MaterialTheme.colorScheme.onSurface
             val rightButtonAlpha by animateFloatAsState(
-                targetValue = if (shouldFadeRightButton) 0f else 1f,
+                targetValue = if (isChromeMenuOpen) 0f else 1f,
                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
                 label = "rightButtonAlpha",
             )
@@ -509,51 +503,25 @@ private fun TopBarActionIcon(
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    val isLiquid = resolvedUiStyle(UiStylePart.TopBarButtons) == ThemeStyle.LiquidGlass
+    val iconAnimationSpec = tween<Float>(
+        durationMillis = 260,
+        easing = FastOutSlowInEasing,
+    )
 
     AnimatedContent(
         targetState = action.icon,
         transitionSpec = {
-            if (isLiquid) {
-                val iconAnimationSpec = tween<Float>(
-                    durationMillis = 280,
-                    easing = FastOutSlowInEasing,
-                )
-                (scaleIn(initialScale = 1.18f, animationSpec = iconAnimationSpec) + fadeIn(animationSpec = iconAnimationSpec)).togetherWith(
-                    scaleOut(targetScale = 0.78f, animationSpec = iconAnimationSpec) + fadeOut(animationSpec = iconAnimationSpec)
-                )
-            } else {
-                val enterSpec = tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing)
-                val exitSpec = tween<Float>(durationMillis = 180, easing = FastOutSlowInEasing)
-                fadeIn(animationSpec = enterSpec).togetherWith(
-                    fadeOut(animationSpec = exitSpec)
-                )
-            }
+            (scaleIn(initialScale = 1.15f, animationSpec = iconAnimationSpec) + fadeIn(animationSpec = iconAnimationSpec)).togetherWith(
+                scaleOut(targetScale = 0.80f, animationSpec = iconAnimationSpec) + fadeOut(animationSpec = iconAnimationSpec)
+            )
         },
         label = label,
         modifier = modifier,
     ) { imageVector ->
-        val rotationModifier = if (!isLiquid) {
-            val rotation by transition.animateFloat(
-                transitionSpec = { tween(durationMillis = 220, easing = FastOutSlowInEasing) },
-                label = "${label}Rotation",
-            ) { state ->
-                when (state) {
-                    EnterExitState.PreEnter -> -90f
-                    EnterExitState.Visible -> 0f
-                    EnterExitState.PostExit -> 90f
-                }
-            }
-            Modifier.graphicsLayer { rotationZ = rotation }
-        } else {
-            Modifier
-        }
-
         ActionBarVectorIcon(
             imageVector = imageVector,
             contentDescription = action.contentDescription,
             tint = tint,
-            modifier = rotationModifier,
         )
     }
 }
@@ -563,7 +531,7 @@ private fun ActionBarVectorIcon(
     imageVector: ImageVector,
     contentDescription: String?,
     tint: Color,
-    size: Dp = 20.dp,
+    size: Dp = if (imageVector == MiuixIcons.ChevronBackward || imageVector == MiuixIcons.ChevronForward) 24.dp else 20.dp,
     modifier: Modifier = Modifier,
 ) {
     Image(

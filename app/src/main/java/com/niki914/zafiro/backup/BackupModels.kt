@@ -58,14 +58,6 @@ enum class BackupPartition(
         listKey = null,
         honorsExplicitEmpty = false,
     ),
-    UiStyles(
-        id = "ui_styles",
-        group = BackupGroup.Config,
-        apply = Apply.Overwrite,
-        singletonApply = null,
-        listKey = null,
-        honorsExplicitEmpty = false,
-    ),
     McpServers(
         id = "mcp_servers",
         group = BackupGroup.Tools,
@@ -229,7 +221,6 @@ data class HookSuiteSnapshot(
 
 data class BackupSnapshot(
     val appStateJson: String = "{}",
-    val uiStylesJson: String = """{"overrides":{}}""",
     val modelsJson: String = """{"active_id":"","prompt":"","configs":[]}""",
     val memoryJson: String = """{"memories":[]}""",
     val mcpServersJson: String = """{"servers":[]}""",

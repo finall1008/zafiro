@@ -1,15 +1,12 @@
 package com.niki914.uikit.control
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
-import com.niki914.uikit.infra.component.LiquidToggle
+import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
+import top.yukonga.miuix.kmp.basic.SwitchDefaults as MiuixSwitchDefaults
 
 @Composable
 fun ZafiroSwitch(
@@ -21,27 +18,27 @@ fun ZafiroSwitch(
     colors: SwitchColors = SwitchDefaults.colors(),
     interactionSource: MutableInteractionSource? = null,
 ) {
-    when (resolvedUiStyle(UiStylePart.Switch)) {
-        ThemeStyle.LiquidGlass -> {
-            LiquidToggle(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = modifier,
-                enabled = enabled,
-            )
-        }
-
-        ThemeStyle.Material3,
-        ThemeStyle.Material3Expressive -> {
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = modifier,
-                thumbContent = thumbContent,
-                enabled = enabled,
-                colors = colors,
-                interactionSource = interactionSource,
-            )
-        }
+    val defaultMaterialColors = SwitchDefaults.colors()
+    val miuixColors = if (colors == defaultMaterialColors) {
+        MiuixSwitchDefaults.switchColors()
+    } else {
+        MiuixSwitchDefaults.switchColors(
+            checkedThumbColor = colors.checkedThumbColor,
+            uncheckedThumbColor = colors.uncheckedThumbColor,
+            disabledCheckedThumbColor = colors.disabledCheckedThumbColor,
+            disabledUncheckedThumbColor = colors.disabledUncheckedThumbColor,
+            checkedTrackColor = colors.checkedTrackColor,
+            uncheckedTrackColor = colors.uncheckedTrackColor,
+            disabledCheckedTrackColor = colors.disabledCheckedTrackColor,
+            disabledUncheckedTrackColor = colors.disabledUncheckedTrackColor,
+        )
     }
+
+    MiuixSwitch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        colors = miuixColors,
+        enabled = enabled,
+    )
 }

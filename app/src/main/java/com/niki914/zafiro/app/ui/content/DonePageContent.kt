@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.niki914.uikit.button.ZafiroTonalButton
 import com.niki914.uikit.infra.component.SettingsDetailPageDefaults
+import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.uikit.screen.zafiroActionButtonBottomPadding
 import com.niki914.uikit.screen.zafiroScreenTopPadding
 import com.niki914.zafiro.app.R
@@ -92,7 +92,7 @@ fun DonePageContent(
                 ),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(G2CardShape(10.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

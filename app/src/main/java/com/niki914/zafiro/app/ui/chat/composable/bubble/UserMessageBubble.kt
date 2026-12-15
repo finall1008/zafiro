@@ -50,7 +50,7 @@ enum class UserBubblePosition {
 }
 
 private val UserBubbleInnerCorner = 2.dp
-internal val UserBubbleCornerRadius = 24.dp
+internal val UserBubbleCornerRadius = 20.dp
 
 @Composable
 fun UserMessageBubble(
@@ -60,38 +60,39 @@ fun UserMessageBubble(
     maxHeight: Dp = Dp.Unspecified,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val bubbleBg = colorScheme.primary.copy(alpha = 0.18f)
+    val bubbleBg = colorScheme.primary
+    val bubbleTextColor = colorScheme.onPrimary
     // WHY: composite bubbleBg over background so the overflow fade gradient has an opaque stop matching the rendered bubble.
     val actualBubbleBg = remember(bubbleBg, colorScheme.background) {
         bubbleBg.compositeOver(colorScheme.background)
     }
     val bubbleShape = when (position) {
         UserBubblePosition.Single -> G2FieldShape(
-            topStart = 24.dp,
-            topEnd = 24.dp,
+            topStart = UserBubbleCornerRadius,
+            topEnd = UserBubbleCornerRadius,
             bottomEnd = 0.dp,
-            bottomStart = 24.dp,
+            bottomStart = UserBubbleCornerRadius,
         )
 
         UserBubblePosition.GroupFirst -> G2FieldShape(
-            topStart = 24.dp,
-            topEnd = 24.dp,
+            topStart = UserBubbleCornerRadius,
+            topEnd = UserBubbleCornerRadius,
             bottomEnd = UserBubbleInnerCorner,
-            bottomStart = 24.dp,
+            bottomStart = UserBubbleCornerRadius,
         )
 
         UserBubblePosition.GroupMid -> G2FieldShape(
-            topStart = 24.dp,
+            topStart = UserBubbleCornerRadius,
             topEnd = UserBubbleInnerCorner,
             bottomEnd = UserBubbleInnerCorner,
-            bottomStart = 24.dp,
+            bottomStart = UserBubbleCornerRadius,
         )
 
         UserBubblePosition.GroupLast -> G2FieldShape(
-            topStart = 24.dp,
+            topStart = UserBubbleCornerRadius,
             topEnd = UserBubbleInnerCorner,
             bottomEnd = 0.dp,
-            bottomStart = 24.dp,
+            bottomStart = UserBubbleCornerRadius,
         )
     }
     val hasTail = position == UserBubblePosition.Single || position == UserBubblePosition.GroupLast
@@ -140,7 +141,7 @@ fun UserMessageBubble(
                 Text(
                     text = text,
                     style = textStyle,
-                    color = colorScheme.onSurface,
+                    color = bubbleTextColor,
                     textAlign = TextAlign.Start,
                     maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
@@ -198,7 +199,7 @@ fun UserMessageBubble(
                 ) {
                     Text(
                         text = stringResource(R.string.ui_action_view),
-                        color = colorScheme.primary,
+                        color = bubbleTextColor,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     )
                 }

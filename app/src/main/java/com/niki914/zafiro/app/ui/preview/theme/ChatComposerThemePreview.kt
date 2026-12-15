@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
+import com.niki914.uikit.screen.ZafiroLocalBackdropContainer
 import com.niki914.zafiro.app.ui.home.composer.ZafiroChatComposer
 
 @Composable
@@ -29,84 +29,82 @@ private fun ChatComposerSample(
 ) {
     var text by remember { mutableStateOf("你好，帮我用 Kotlin 写一个协程并发任务") }
 
-    Box(
+    ZafiroLocalBackdropContainer(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 12.dp),
-            )
+            .background(MaterialTheme.colorScheme.background),
+    ) { contentBackdropModifier ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(contentBackdropModifier)
+                .background(MaterialTheme.colorScheme.background),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
 
-            ZafiroChatComposer(
-                value = text,
-                onValueChange = { text = it },
-                onSendClick = {},
-                onStopClick = {},
-                isGenerating = isGenerating,
-                contextProgress = contextProgress,
-                onAttachImageClick = {},
-            )
+                ZafiroChatComposer(
+                    value = text,
+                    onValueChange = { text = it },
+                    onSendClick = {},
+                    onStopClick = {},
+                    isGenerating = isGenerating,
+                    contextProgress = contextProgress,
+                    onAttachImageClick = {},
+                )
+            }
         }
     }
 }
 
 @Preview(
-    name = "1. Liquid Glass",
+    name = "1. HyperOS Light - Composer",
     showBackground = true,
     widthDp = 412,
     heightDp = 240,
 )
 @Composable
-fun ChatComposerLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
-        ChatComposerSample(title = "Liquid Glass 模式：毛玻璃容器 + 圆形气泡底座")
+fun ChatComposerHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
+        ChatComposerSample(title = "HyperOS 浅色模式：TeakGlassSurface 悬浮胶囊输入栏 + 柔光阴影")
     }
 }
 
 @Preview(
-    name = "2. Material 3 (Classic)",
+    name = "2. HyperOS Dark - Composer",
     showBackground = true,
     widthDp = 412,
     heightDp = 240,
 )
 @Composable
-fun ChatComposerMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
-        ChatComposerSample(title = "Material 3 模式：胶囊实体容器 + 微深圆底按钮 + 独立上下文环")
+fun ChatComposerHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
+        ChatComposerSample(title = "HyperOS 深色模式：TeakGlassSurface 悬浮胶囊输入栏 + 柔光阴影")
     }
 }
 
 @Preview(
-    name = "3. Material 3 Expressive",
+    name = "3. HyperOS Light - Generating",
     showBackground = true,
     widthDp = 412,
     heightDp = 240,
 )
 @Composable
-fun ChatComposerMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
-        ChatComposerSample(title = "Material 3 Expressive 模式：Squircle 连续圆角 + Spring 弹性触感 + LoadingIndicator")
-    }
-}
-
-@Preview(
-    name = "4. Material 3 Expressive - Generating",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 240,
-)
-@Composable
-fun ChatComposerM3EGeneratingPreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
+fun ChatComposerHyperGeneratingPreview() {
+    BaseTheme(darkTheme = false) {
         ChatComposerSample(
-            title = "MD3E 生成态：LoadingIndicator 花瓣动态形变",
+            title = "HyperOS 生成态：Miuix 加载指示器与上下文进度环",
             isGenerating = true,
         )
     }

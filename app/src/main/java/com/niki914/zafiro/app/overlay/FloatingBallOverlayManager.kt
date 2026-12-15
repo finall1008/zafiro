@@ -311,8 +311,7 @@ object FloatingBallOverlayManager {
                         darkTheme = isDark,
                         dynamicColor = themePrefs.seedColor == null,
                         seedColor = seed,
-                        themeStyle = themePrefs.themeStyle,
-                        uiStyleLookup = ThemeController.uiStyleLookup(),
+                        hostModals = false,
                     ) {
                         FloatingBallCollapsedBall(
                             onClick = {
@@ -378,8 +377,7 @@ object FloatingBallOverlayManager {
                         darkTheme = isDark,
                         dynamicColor = themePrefs.seedColor == null,
                         seedColor = seed,
-                        themeStyle = themePrefs.themeStyle,
-                        uiStyleLookup = ThemeController.uiStyleLookup(),
+                        hostModals = false,
                     ) {
                         FloatingBallMorphCard(
                             state = uiState.ballState,
@@ -524,8 +522,7 @@ object FloatingBallOverlayManager {
                     darkTheme = isDark,
                     dynamicColor = themePrefs.seedColor == null,
                     seedColor = seed,
-                    themeStyle = themePrefs.themeStyle,
-                    uiStyleLookup = ThemeController.uiStyleLookup(),
+                    hostModals = false,
                 ) {
                     val uiState by vm.uiStateFlow.collectAsState()
                     FloatingBallDetailMorphCard(

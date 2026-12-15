@@ -4,37 +4,27 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.emptyBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.niki914.uikit.base.LocalAppDarkTheme
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
-import com.niki914.uikit.infra.LiquidGlassPresets
-import com.niki914.uikit.infra.LocalScreenBackdrop
-import com.niki914.uikit.infra.interaction.InteractiveHighlight
-import com.niki914.uikit.infra.interaction.LiquidButtonInteractiveStyle
-import com.niki914.uikit.infra.interaction.applyLiquidInteractiveTransform
+import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
+import com.aritxonly.teak.common.material.TeakGlassIconButton
+import com.aritxonly.teak.common.material.TeakGlassRecipes
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ZafiroScrollToBottomButton(
@@ -42,109 +32,42 @@ fun ZafiroScrollToBottomButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 0.dp,
-    backdrop: Backdrop? = LocalScreenBackdrop.current,
+    backdrop: Backdrop? = LocalTeakBackdrop.current,
     icon: (@Composable () -> Unit)? = null,
 ) {
-    when (resolvedUiStyle(UiStylePart.Button)) {
-        ThemeStyle.LiquidGlass -> {
-            LiquidScrollToBottomButtonCore(
-                visible = visible,
-                onClick = onClick,
-                modifier = modifier,
-                bottomClearance = bottomClearance,
-                backdrop = backdrop,
-                icon = icon,
-            )
-        }
-
-        ThemeStyle.Material3,
-        ThemeStyle.Material3Expressive -> {
-            MaterialScrollToBottomButton(
-                visible = visible,
-                onClick = onClick,
-                modifier = modifier,
-                bottomClearance = bottomClearance,
-                icon = icon,
-            )
-        }
-    }
-}
-
-@Composable
-private fun LiquidScrollToBottomButtonCore(
-    visible: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    bottomClearance: Dp = 0.dp,
-    backdrop: Backdrop? = LocalScreenBackdrop.current,
-    icon: (@Composable () -> Unit)? = null,
-) {
-    val fallbackBackdrop = remember { emptyBackdrop() }
-    val resolvedBackdrop = backdrop ?: LocalScreenBackdrop.current ?: fallbackBackdrop
-    val scrollToBottomScope = rememberCoroutineScope()
-    val scrollToBottomInteractiveHighlight = remember(scrollToBottomScope) {
-        InteractiveHighlight(animationScope = scrollToBottomScope)
-    }
-    val isDarkTheme = LocalAppDarkTheme.current
-    val scrollToBottomShape = CircleShape
-    val scrollToBottomSurfaceColor =
-        LiquidGlassPresets.ScrollToBottom.surfaceColor(isDarkTheme, MaterialTheme.colorScheme)
+    val fineTuning = LocalTeakMaterialSpec.current.fineTuning
 
     AnimatedVisibility(
         visible = visible,
         modifier = modifier.padding(bottom = bottomClearance),
-        enter = fadeIn(tween(160)),
-        exit = fadeOut(tween(100)),
+        enter = fadeIn(animationSpec = tween(durationMillis = 180)) + scaleIn(
+            initialScale = 0.84f,
+            animationSpec = tween(durationMillis = 180),
+        ),
+        exit = fadeOut(animationSpec = tween(durationMillis = 150)) + scaleOut(
+            targetScale = 0.84f,
+            animationSpec = tween(durationMillis = 150),
+        ),
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .drawBackdrop(
-                    backdrop = resolvedBackdrop,
-                    shape = { scrollToBottomShape },
-                    highlight = { LiquidGlassPresets.ScrollToBottom.highlight(isDarkTheme) },
-                    shadow = { LiquidGlassPresets.ScrollToBottom.shadow(isDarkTheme) },
-                    effects = {
-                        LiquidGlassPresets.ScrollToBottom.applyEffects(this, isDarkTheme)
-                    },
-                    layerBlock = {
-                        applyLiquidInteractiveTransform(
-                            style = LiquidButtonInteractiveStyle,
-                            pressProgress = scrollToBottomInteractiveHighlight.pressProgress,
-                            offset = scrollToBottomInteractiveHighlight.offset,
-                            size = size,
-                        )
-                    },
-                    onDrawSurface = {
-                        drawRect(scrollToBottomSurfaceColor)
-                    },
-                )
-                .clip(scrollToBottomShape)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .then(scrollToBottomInteractiveHighlight.gestureModifier)
-                .then(
-                    if (LiquidButtonInteractiveStyle.highlightEnabled) {
-                        scrollToBottomInteractiveHighlight.modifier
+        Box {
+            TeakGlassIconButton(
+                onClick = onClick,
+                size = 40.dp,
+                recipe = TeakGlassRecipes.floatingNavigation(fineTuning),
+                tint = if (backdrop == null) MaterialTheme.colorScheme.surfaceContainerHigh else null,
+                backdrop = backdrop,
+            ) {
+                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+                    if (icon != null) {
+                        icon()
                     } else {
-                        Modifier
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = "Scroll to bottom",
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (icon != null) {
-                icon()
-            } else {
-                Icon(
-                    imageVector = Icons.Rounded.ArrowDownward,
-                    contentDescription = "Scroll To Bottom Icon",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp),
-                )
+                }
             }
         }
     }

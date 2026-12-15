@@ -23,9 +23,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.BrokenImage
 import com.niki914.uikit.control.ZafiroLoadingIndicator
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -133,7 +134,7 @@ private fun TextViewerContent(
             PageChromeContribution(
                 titleSpec = NoTitle,
                 leftAction = TopBarActionSpec(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = MiuixIcons.ChevronBackward,
                     onClick = onBack,
                     contentDescription = "Back Button",
                 ),
@@ -223,7 +224,7 @@ private fun ImageViewerContent(
                     titleKey = currentPage,
                     actionsVisible = true,
                     leftAction = TopBarActionSpec(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        icon = MiuixIcons.ChevronBackward,
                         onClick = onBack,
                         contentDescription = "Back Button",
                     ),
@@ -266,7 +267,7 @@ private fun ImageViewerContent(
                     titleSpec = NoTitle,
                     actionsVisible = true,
                     leftAction = TopBarActionSpec(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        icon = MiuixIcons.ChevronBackward,
                         onClick = onBack,
                         contentDescription = "Back Button",
                     ),

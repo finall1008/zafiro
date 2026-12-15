@@ -37,7 +37,6 @@ internal object BackupLiveSource {
         val imageRoot = File(context.filesDir, IMAGE_CACHE_DIR)
         BackupSnapshot(
             appStateJson = readJsonIf(includeConfig || includeConversations, StoreDescriptorRegistry.APP_STATE_ID),
-            uiStylesJson = readJsonIf(includeConfig, StoreDescriptorRegistry.UI_STYLES_ID),
             modelsJson = readJsonIf(includeConfig, StoreDescriptorRegistry.LLM_CONFIGS_ID),
             memoryJson = readJsonIf(includeConversations, StoreDescriptorRegistry.AGENT_MAIN_MEMORY_ID),
             mcpServersJson = readJsonIf(includeTools, StoreDescriptorRegistry.TOOLS_MCP_SERVERS_ID),

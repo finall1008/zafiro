@@ -45,15 +45,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.Backdrop
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teak.common.chrome.isCompactPortraitTopBar
 import com.niki914.uikit.button.ZafiroTopBarButton
-import com.niki914.uikit.infra.LiquidScreenTitle
 import com.niki914.uikit.screen.TitleDirection
 import com.niki914.uikit.screen.ZafiroScreenTitle
 import com.niki914.uikit.screen.ZafiroTopBarDefaults
+import top.yukonga.miuix.kmp.blur.Backdrop
 
 @Composable
 internal fun ZafiroTopBarLayout(
@@ -78,19 +76,12 @@ internal fun ZafiroTopBarLayout(
     rightButton: (@Composable () -> Unit)? = null,
     overlayContent: (@Composable () -> Unit)? = null,
 ) {
-    val plateIsLiquid = resolvedUiStyle(UiStylePart.TopBarPlate) == ThemeStyle.LiquidGlass
-    val buttonsAreLiquid = resolvedUiStyle(UiStylePart.TopBarButtons) == ThemeStyle.LiquidGlass
-
     val titleDuration = 320
-
-    // WHY: only LiquidGlass hides the title under floating overlays; solid plates keep the title visible.
-    val shouldOcclude = plateIsLiquid && isOccluded
     val occludedAlpha by animateFloatAsState(
-        targetValue = if (shouldOcclude) 0f else 1f,
+        targetValue = if (isOccluded) 0f else 1f,
         animationSpec = tween(durationMillis = 200, easing = LinearOutSlowInEasing),
         label = "zafiroTopBarOccludedAlpha",
     )
-
     val effectiveTitleAlpha = baseTitleAlpha * occludedAlpha
 
     // WHY: cache the last non-null button content so exit animations render instead of flashing blank.
@@ -110,32 +101,19 @@ internal fun ZafiroTopBarLayout(
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val dirSign = if (isLtr) 1 else -1
 
-    val (leftEnterTransition, leftExitTransition) = remember(buttonsAreLiquid) {
-        if (buttonsAreLiquid) {
-            (fadeIn(tween(280, easing = LinearOutSlowInEasing)) +
-                scaleIn(initialScale = 0f, animationSpec = tween(280, easing = LinearOutSlowInEasing))) to
-            (fadeOut(tween(280, easing = LinearOutSlowInEasing)) +
-                scaleOut(targetScale = 0f, animationSpec = tween(280, easing = LinearOutSlowInEasing)))
-        } else {
-            (fadeIn(tween(200, easing = LinearOutSlowInEasing)) +
-                slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { -it / 4 }) to
-            (fadeOut(tween(150, easing = LinearOutSlowInEasing)) +
-                slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { -it / 4 })
-        }
+    val buttonEnter = remember {
+        fadeIn(tween(260, easing = LinearOutSlowInEasing)) +
+            scaleIn(initialScale = 0.7f, animationSpec = tween(260, easing = LinearOutSlowInEasing))
+    }
+    val buttonExit = remember {
+        fadeOut(tween(220, easing = LinearOutSlowInEasing)) +
+            scaleOut(targetScale = 0.7f, animationSpec = tween(220, easing = LinearOutSlowInEasing))
     }
 
-    val (rightEnterTransition, rightExitTransition) = remember(buttonsAreLiquid) {
-        if (buttonsAreLiquid) {
-            (fadeIn(tween(280, easing = LinearOutSlowInEasing)) +
-                scaleIn(initialScale = 0f, animationSpec = tween(280, easing = LinearOutSlowInEasing))) to
-            (fadeOut(tween(280, easing = LinearOutSlowInEasing)) +
-                scaleOut(targetScale = 0f, animationSpec = tween(280, easing = LinearOutSlowInEasing)))
-        } else {
-            (fadeIn(tween(200, easing = LinearOutSlowInEasing)) +
-                slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 4 }) to
-            (fadeOut(tween(150, easing = LinearOutSlowInEasing)) +
-                slideOutHorizontally(tween(150, easing = FastOutSlowInEasing)) { it / 4 })
-        }
+    val smallTitleSize = if (isCompactPortraitTopBar()) {
+        TeakChromeDefaults.CompactSmallTitleFontSize
+    } else {
+        TeakChromeDefaults.SmallTitleFontSize
     }
 
     Box(
@@ -204,12 +182,12 @@ internal fun ZafiroTopBarLayout(
                 contentAlignment = Alignment.Center,
             ) {
                 when (targetTitle) {
-                    is LiquidScreenTitle.Text -> Text(
+                    is ZafiroScreenTitle.Text -> Text(
                         text = targetTitle.value,
                         modifier = Modifier.fillMaxWidth(),
                         style = TextStyle(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = smallTitleSize,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         textAlign = TextAlign.Center,
@@ -217,7 +195,7 @@ internal fun ZafiroTopBarLayout(
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    is LiquidScreenTitle.Content -> targetTitle.content()
+                    is ZafiroScreenTitle.Content -> targetTitle.content()
                 }
             }
         }
@@ -226,10 +204,10 @@ internal fun ZafiroTopBarLayout(
             AnimatedVisibility(
                 visible = isLeftButtonVisible,
                 modifier = Modifier
-                    .align(Alignment.TopStart)
+                    .align(Alignment.CenterStart)
                     .padding(top = topInset),
-                enter = leftEnterTransition,
-                exit = leftExitTransition,
+                enter = buttonEnter,
+                exit = buttonExit,
             ) {
                 Box(modifier = Modifier.graphicsLayer { alpha = leftButtonAlpha }) {
                     ZafiroTopBarButton(
@@ -247,10 +225,10 @@ internal fun ZafiroTopBarLayout(
             AnimatedVisibility(
                 visible = isRightButtonVisible,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.CenterEnd)
                     .padding(top = topInset),
-                enter = rightEnterTransition,
-                exit = rightExitTransition,
+                enter = buttonEnter,
+                exit = buttonExit,
             ) {
                 Box(modifier = Modifier.graphicsLayer { alpha = rightButtonAlpha }) {
                     ZafiroTopBarButton(

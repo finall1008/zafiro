@@ -10,26 +10,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.dialog.ZafiroConfirmationDialog
 import com.niki914.uikit.dialog.ZafiroInputDialog
 import com.niki914.uikit.dialog.ZafiroSingleChoiceDialog
-import com.niki914.uikit.infra.LiquidScreen
 import com.niki914.uikit.infra.nav.TitleBarScrollState
-import com.niki914.uikit.infra.rememberLiquidScreenState
+import com.niki914.uikit.screen.ZafiroScreen
+import com.niki914.uikit.screen.rememberZafiroScreenState
 
 @Composable
 private fun DialogThemeSample(
     title: String,
     message: String,
 ) {
-    val screenState = rememberLiquidScreenState(
+    val screenState = rememberZafiroScreenState(
         showLeftButton = false,
         showRightButton = false,
         showBlurLayer = false,
     )
 
-    LiquidScreen(
+    ZafiroScreen(
         state = screenState,
         titleBarScroll = remember { TitleBarScrollState() },
     ) {
@@ -55,13 +54,13 @@ private fun DialogThemeSample(
 
 @Composable
 private fun SingleChoiceDialogThemeSample() {
-    val screenState = rememberLiquidScreenState(
+    val screenState = rememberZafiroScreenState(
         showLeftButton = false,
         showRightButton = false,
         showBlurLayer = false,
     )
 
-    LiquidScreen(
+    ZafiroScreen(
         state = screenState,
         titleBarScroll = remember { TitleBarScrollState() },
     ) {
@@ -89,13 +88,13 @@ private fun SingleChoiceDialogThemeSample() {
 
 @Composable
 private fun InputDialogThemeSample() {
-    val screenState = rememberLiquidScreenState(
+    val screenState = rememberZafiroScreenState(
         showLeftButton = false,
         showRightButton = false,
         showBlurLayer = false,
     )
 
-    LiquidScreen(
+    ZafiroScreen(
         state = screenState,
         titleBarScroll = remember { TitleBarScrollState() },
     ) {
@@ -125,14 +124,14 @@ private fun InputDialogThemeSample() {
 }
 
 @Preview(
-    name = "1. Liquid Glass - Confirmation",
+    name = "1. HyperOS Light - Confirmation",
     showBackground = true,
     widthDp = 412,
     heightDp = 500,
 )
 @Composable
-fun DialogLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
+fun DialogHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
         DialogThemeSample(
             title = "重置应用配置",
             message = "确定要将所有模型、Prompt 和外观设置恢复为出厂默认值吗？该操作不可撤销。",
@@ -141,14 +140,14 @@ fun DialogLiquidPreview() {
 }
 
 @Preview(
-    name = "2. Material 3 - Confirmation",
+    name = "2. HyperOS Dark - Confirmation",
     showBackground = true,
     widthDp = 412,
     heightDp = 500,
 )
 @Composable
-fun DialogMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
+fun DialogHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
         DialogThemeSample(
             title = "重置应用配置",
             message = "确定要将所有模型、Prompt 和外观设置恢复为出厂默认值吗？该操作不可撤销。",
@@ -157,95 +156,53 @@ fun DialogMaterial3Preview() {
 }
 
 @Preview(
-    name = "3. Material 3 Expressive - Confirmation",
+    name = "3. HyperOS Light - Protocol Single Choice",
     showBackground = true,
     widthDp = 412,
     heightDp = 500,
 )
 @Composable
-fun DialogMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
-        DialogThemeSample(
-            title = "重置应用配置",
-            message = "确定要将所有模型、Prompt 和外观设置恢复为出厂默认值吗？该操作不可撤销。",
-        )
-    }
-}
-
-@Preview(
-    name = "4. Liquid Glass - Protocol Single Choice",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 500,
-)
-@Composable
-fun SingleChoiceDialogLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
+fun SingleChoiceDialogHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
         SingleChoiceDialogThemeSample()
     }
 }
 
 @Preview(
-    name = "5. Material 3 - Protocol Single Choice",
+    name = "4. HyperOS Dark - Protocol Single Choice",
     showBackground = true,
     widthDp = 412,
     heightDp = 500,
 )
 @Composable
-fun SingleChoiceDialogMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
+fun SingleChoiceDialogHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
         SingleChoiceDialogThemeSample()
     }
 }
 
 @Preview(
-    name = "6. Material 3 Expressive - Protocol Single Choice",
+    name = "5. HyperOS Light - Memory Input",
     showBackground = true,
     widthDp = 412,
     heightDp = 500,
 )
 @Composable
-fun SingleChoiceDialogMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
-        SingleChoiceDialogThemeSample()
-    }
-}
-
-@Preview(
-    name = "7. Liquid Glass - Memory Input",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 500,
-)
-@Composable
-fun InputDialogLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
+fun InputDialogHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
         InputDialogThemeSample()
     }
 }
 
 @Preview(
-    name = "8. Material 3 - Memory Input",
+    name = "6. HyperOS Dark - Memory Input",
     showBackground = true,
     widthDp = 412,
     heightDp = 500,
 )
 @Composable
-fun InputDialogMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
-        InputDialogThemeSample()
-    }
-}
-
-@Preview(
-    name = "9. Material 3 Expressive - Memory Input",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 500,
-)
-@Composable
-fun InputDialogMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
+fun InputDialogHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
         InputDialogThemeSample()
     }
 }

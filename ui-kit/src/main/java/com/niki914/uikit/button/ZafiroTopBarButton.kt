@@ -1,40 +1,54 @@
 package com.niki914.uikit.button
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.emptyBackdrop
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
-import com.niki914.uikit.infra.ActionBarButton
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.aritxonly.teak.common.chrome.teakTopBarActionSize
+import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
+import com.aritxonly.teak.common.material.TeakGlassIconButton
+import com.aritxonly.teak.common.material.TeakGlassRecipes
+import top.yukonga.miuix.kmp.blur.Backdrop
 
 @Composable
 fun ZafiroTopBarButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    backdrop: Backdrop? = null,
+    backdrop: Backdrop? = LocalTeakBackdrop.current,
     onButtonBoundsChanged: ((Rect) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    when (resolvedUiStyle(UiStylePart.TopBarButtons)) {
-        ThemeStyle.LiquidGlass -> ActionBarButton(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-            backdrop = backdrop ?: emptyBackdrop(),
-            onButtonBoundsChanged = onButtonBoundsChanged,
-            content = content,
-        )
+    val fineTuning = LocalTeakMaterialSpec.current.fineTuning
+    val buttonSize = teakTopBarActionSize()
+    val boundsModifier = if (onButtonBoundsChanged != null) {
+        Modifier.onGloballyPositioned { coordinates ->
+            if (coordinates.isAttached) {
+                onButtonBoundsChanged(coordinates.boundsInWindow())
+            }
+        }
+    } else {
+        Modifier
+    }
 
-        ThemeStyle.Material3, ThemeStyle.Material3Expressive -> MaterialTopBarButton(
+    Box(modifier = modifier.then(boundsModifier)) {
+        TeakGlassIconButton(
             onClick = onClick,
-            modifier = modifier,
             enabled = enabled,
-            onButtonBoundsChanged = onButtonBoundsChanged,
-            content = content,
-        )
+            size = buttonSize,
+            recipe = TeakGlassRecipes.floatingNavigation(fineTuning),
+            backdrop = backdrop,
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                content = content,
+            )
+        }
     }
 }

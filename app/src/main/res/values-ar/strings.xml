@@ -629,52 +629,11 @@
     <string name="ui_settings_configure_context_window_placeholder">مثال: 1000000 أو 1M</string>
     <string name="ui_settings_configure_error_context_window_invalid">أدخل عددًا صالحًا لا يقل عن 1000، مع دعم k/m/b</string>
 
-    <string name="ui_settings_theme_style_title">الأسلوب</string>
-    <string name="ui_theme_style_liquid">Glass</string>
-    <string name="ui_theme_style_md3">MD3</string>
-    <string name="ui_theme_style_md3e">MD3E</string>
-    <string name="ui_theme_style_custom">مخصص</string>
-    <string name="ui_theme_style_unified">نمط موحد</string>
-
-    <string name="ui_theme_group_controls">عناصر التحكم الأساسية</string>
-    <string name="ui_theme_group_layout">التخطيط والتنقل</string>
-    <string name="ui_theme_group_system">الحركة والنظام</string>
-
-    <string name="ui_theme_part_button">الأزرار</string>
-
-    <string name="ui_theme_part_switch">مفتاح التبديل</string>
-
-    <string name="ui_theme_part_slider">شريط التمرير</string>
-
-    <string name="ui_theme_part_text_field">حقل النص</string>
-
-    <string name="ui_theme_part_loading">مؤشر التحميل</string>
-
-    <string name="ui_theme_part_top_bar_buttons">أزرار الشريط العلوي</string>
-
-    <string name="ui_theme_part_top_bar_plate">لوحة الشريط العلوي</string>
-
-    <string name="ui_theme_part_composer">شريط إدخال المحادثة</string>
-
-    <string name="ui_theme_part_search">شريط البحث</string>
-
-    <string name="ui_theme_part_page_scroll">تمرير الصفحة</string>
-
-    <string name="ui_theme_part_dialog">مربعات الحوار</string>
-
-    <string name="ui_theme_part_menu">القائمة المنسدلة</string>
-
-    <string name="ui_theme_part_settings">بطاقات الإعدادات</string>
-
-    <string name="ui_theme_preview_primary_btn">أساسي</string>
-    <string name="ui_theme_preview_tonal_btn">نغمي</string>
-    <string name="ui_theme_preview_loading_hint">جارٍ المعالجة…</string>
-    <string name="ui_theme_preview_input_hint">أدخل نصًا…</string>
-
     <string name="ui_theme_mode_system">حسب النظام</string>
     <string name="ui_theme_mode_light">فاتح</string>
     <string name="ui_theme_mode_dark">داكن</string>
     <string name="ui_theme_color_dynamic">ألوان الخلفية الديناميكية</string>
+    <string name="ui_theme_color_hyper_blue">أزرق HyperOS</string>
     <string name="ui_theme_color_rose">وردي</string>
     <string name="ui_theme_color_blossom">زهري</string>
     <string name="ui_theme_color_lavender">خزامى</string>

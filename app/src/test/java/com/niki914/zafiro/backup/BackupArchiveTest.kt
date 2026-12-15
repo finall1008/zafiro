@@ -1,3 +1,4 @@
+// WHY: 保护：备份归档的分区计数、空态语义、脱敏剥离、附件去重与路径安全校验，改坏会导致静默丢数据、备份损坏或密钥泄露。
 package com.niki914.zafiro.backup
 
 import com.niki914.okia.message.ContentBlock
@@ -30,7 +31,6 @@ class BackupArchiveTest {
     fun inspectCountsMatchSourceRows() {
         val snapshot = BackupSnapshot(
             appStateJson = """{"theme_mode":"dark"}""",
-            uiStylesJson = """{"overrides":{"composer":"md3"}}""",
             modelsJson = """{"active_id":"m","prompt":"","configs":[{"id":"m"}]}""",
             memoryJson = """{"memories":[{},{},{}]}""",
             mcpServersJson = """{"servers":[{},{},{},{}]}""",
@@ -54,7 +54,6 @@ class BackupArchiveTest {
                 "memory" to 3,
                 "models" to 1,
                 "preferences" to 1,
-                "ui_styles" to 1,
                 "mcp_servers" to 4,
                 "mcp_service" to 1,
                 "skills" to 2,

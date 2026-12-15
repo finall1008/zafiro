@@ -2,7 +2,6 @@ package com.niki914.zafiro.app.ui.nav
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -10,6 +9,8 @@ import com.niki914.uikit.infra.nav.Page
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.viewer.ViewerContent
 import com.niki914.zafiro.repo.BuiltinToolGroups
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 
 sealed interface PageTitleSpec
 
@@ -68,7 +69,7 @@ data object ProviderPickPage : ZafiroPage {
     override val routeKey: String = "provider-pick"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_onboard_provider_pick_title)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -76,7 +77,7 @@ data object SettingsProviderPickPage : ZafiroPage {
     override val routeKey: String = "settings-provider-pick"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_onboard_provider_pick_title)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -88,7 +89,7 @@ data class ConfigurePage(
     override val titleSpec: PageTitleSpec =
         explicitTitleSpec ?: ResTitle(R.string.ui_onboard_configure_title)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -102,7 +103,7 @@ data class SavedConfigDetailPage(
     override val routeKey: String = "saved-config-detail:${configId ?: providerId ?: "new"}"
     override val titleSpec: PageTitleSpec = TextTitle(configName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
 
     // WHY: rightAction is supplied dynamically via PageChrome so active configs cannot be deleted.
     override val rightAction: TopBarActionSpec? = null
@@ -112,7 +113,7 @@ data object DonePage : ZafiroPage {
     override val routeKey: String = "done"
     override val titleSpec: PageTitleSpec = NoTitle
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -120,7 +121,7 @@ data object OnboardingPreferencesPage : ZafiroPage {
     override val routeKey: String = "onboarding-preferences"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_onboard_preferences_title)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
     override val titleMode: TitleBarMode = TitleBarMode.Collapsible
 }
@@ -146,7 +147,7 @@ data object SettingsHomePage : ZafiroPage {
     override val routeKey: String = "settings-home"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_settings_title)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
     override val titleMode: TitleBarMode = TitleBarMode.Collapsible
 }
@@ -158,7 +159,7 @@ data class SettingsDetailPage(
     override val routeKey: String = "settings-detail:${group.routeSuffix}"
     override val titleSpec: PageTitleSpec = explicitTitleSpec ?: ResTitle(group.titleRes)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
     override val titleMode: TitleBarMode = TitleBarMode.Collapsible
 }
@@ -171,7 +172,7 @@ data class McpServerDetailPage(
     override val routeKey: String = "mcp-server-detail:$serverIndex:$serverName"
     override val titleSpec: PageTitleSpec = TextTitle(serverName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -184,7 +185,7 @@ data class QuickPromptDetailPage(
     override val routeKey: String = "quick-prompt-detail:$promptIndex:$promptName"
     override val titleSpec: PageTitleSpec = TextTitle(promptName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -197,7 +198,7 @@ data class TextActionDetailPage(
     override val routeKey: String = "text-action-detail:$actionIndex:$actionName"
     override val titleSpec: PageTitleSpec = TextTitle(actionName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -210,7 +211,7 @@ data class ScheduledTaskDetailPage(
     override val routeKey: String = "scheduled-task-detail:${taskId ?: "new"}"
     override val titleSpec: PageTitleSpec = TextTitle(taskName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -223,7 +224,7 @@ data class ExecutionRuleDetailPage(
     override val routeKey: String = "execution-rule-detail:$ruleIndex:$ruleName"
     override val titleSpec: PageTitleSpec = TextTitle(ruleName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -236,7 +237,7 @@ data class TakeoverRuleDetailPage(
     override val routeKey: String = "takeover-rule-detail:${ruleId ?: "new"}:$ruleIndex:$ruleName"
     override val titleSpec: PageTitleSpec = TextTitle(ruleName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -250,7 +251,7 @@ data class MaskingRuleDetailPage(
     override val routeKey: String = "masking-rule-detail:${ruleId ?: "new"}:$ruleIndex:$ruleName"
     override val titleSpec: PageTitleSpec = TextTitle(ruleName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -259,7 +260,7 @@ data object PromptEditPage : ZafiroPage {
     override val routeKey: String = "prompt-edit"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_settings_configure_prompt_label)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -272,7 +273,7 @@ data class EnvContextVariableDetailPage(
         if (isCreating) ResTitle(R.string.ui_settings_env_context_variable_title_create)
         else TextTitle(variableKey.orEmpty())
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -284,7 +285,7 @@ data class SavedConfigPromptEditPage(
     override val routeKey: String = "saved-config-prompt-edit:${configId ?: providerId ?: "new"}"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_settings_configure_prompt_label)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -292,7 +293,7 @@ data object CustomPyToolsPage : ZafiroPage {
     override val routeKey: String = "custom-py-tools"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.custom_py_tool_page_title)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
     override val titleMode: TitleBarMode = TitleBarMode.Collapsible
 }
@@ -305,7 +306,7 @@ data class CustomPyToolDetailPage(
     override val routeKey: String = "custom-py-tool-detail:$toolIndex:$toolName"
     override val titleSpec: PageTitleSpec = TextTitle(toolName)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? =
         if (isCreating) null else TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
@@ -317,7 +318,7 @@ data class SkillDetailPage(
     override val routeKey: String = "skill-detail:$skillId"
     override val titleSpec: PageTitleSpec = TextTitle(skillTitle)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = TopBarActionSpec(icon = Icons.Default.Delete, contentDescription = "Delete Button")
 }
 
@@ -330,7 +331,7 @@ data class BuiltinToolGroupDetailPage(
             ?: R.string.ui_settings_tools
     )
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
     override val titleMode: TitleBarMode = TitleBarMode.Collapsible
 }
@@ -339,24 +340,15 @@ data object MarkdownScalePage : ZafiroPage {
     override val routeKey: String = "markdown-scale"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_settings_markdown_scale_title)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
-}
-
-data object ThemeStylesPage : ZafiroPage {
-    override val routeKey: String = "theme-styles"
-    override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_settings_theme_style_title)
-    override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
-    override val rightAction: TopBarActionSpec? = null
-    override val titleMode: TitleBarMode = TitleBarMode.Collapsible
 }
 
 data object FloatingBallSettingsPage : ZafiroPage {
     override val routeKey: String = "floating-ball-settings"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_settings_general_floating_ball)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
     override val titleMode: TitleBarMode = TitleBarMode.Collapsible
 }
@@ -367,7 +359,7 @@ data class ViewerPage(
     override val routeKey: String = "viewer:${content.routeKey}"
     override val titleSpec: PageTitleSpec = NoTitle
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 
@@ -377,7 +369,7 @@ data class VirtualDisplayPage(
     override val routeKey: String = "virtual-display:$conversationId"
     override val titleSpec: PageTitleSpec = ResTitle(R.string.ui_home_menu_virtual_display)
     override val leftAction: TopBarActionSpec =
-        TopBarActionSpec(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back Button")
+        TopBarActionSpec(icon = MiuixIcons.ChevronBackward, contentDescription = "Back Button")
     override val rightAction: TopBarActionSpec? = null
 }
 

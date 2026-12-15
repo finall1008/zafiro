@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -173,7 +174,7 @@ internal fun WebViewerContent(
             PageChromeContribution(
                 titleSpec = titleSpec,
                 leftAction = TopBarActionSpec(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = MiuixIcons.ChevronBackward,
                     onClick = onBack,
                     contentDescription = "Back Button",
                 ),

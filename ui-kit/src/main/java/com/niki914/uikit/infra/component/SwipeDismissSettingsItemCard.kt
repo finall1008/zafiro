@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,6 +40,8 @@ import com.niki914.uikit.infra.component.settings.item.SettingLeadingSlot
 import com.niki914.uikit.infra.component.settings.item.SettingTrailingSlot
 import com.niki914.uikit.infra.component.settings.item.SettingsTokens
 import com.niki914.uikit.infra.shape.G2CardShape
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Delete
 import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.exp
@@ -66,7 +66,7 @@ fun SwipeDismissSettingsItemCard(
     threshold: Dp = SwipeDismissSettingsItemDefaults.Threshold,
     iconAnchor: Dp = SwipeDismissSettingsItemDefaults.IconAnchor,
     dampingRange: Dp = SwipeDismissSettingsItemDefaults.DampingRange,
-    dismissIcon: ImageVector = Icons.Default.Delete,
+    dismissIcon: ImageVector = MiuixIcons.Delete,
 ) {
     val effectiveLeadingSlot = remember(leadingSlot, leadingContent) {
         when {
@@ -124,7 +124,7 @@ fun SwipeDismissSettingsItemCard(
 
     val shape = G2CardShape(SettingsTokens.CardCornerRadius)
     val backgroundColor = lerp(
-        start = MaterialTheme.colorScheme.surfaceContainerLow,
+        start = MaterialTheme.colorScheme.surfaceContainer,
         stop = MaterialTheme.colorScheme.error,
         fraction = animatedProgress,
     )

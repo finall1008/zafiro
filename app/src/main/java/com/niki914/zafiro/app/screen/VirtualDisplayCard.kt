@@ -36,10 +36,11 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
@@ -210,8 +211,7 @@ internal object VirtualDisplayCard {
                     darkTheme = isDark,
                     dynamicColor = themePrefs.seedColor == null,
                     seedColor = seed,
-                    themeStyle = themePrefs.themeStyle,
-                    uiStyleLookup = ThemeController.uiStyleLookup(),
+                    hostModals = false,
                 ) {
                     val currentBinding by activeBinding.collectAsState()
                     val current = currentBinding
@@ -347,8 +347,7 @@ internal object VirtualDisplayCard {
                     darkTheme = isDark,
                     dynamicColor = themePrefs.seedColor == null,
                     seedColor = seed,
-                    themeStyle = themePrefs.themeStyle,
-                    uiStyleLookup = ThemeController.uiStyleLookup(),
+                    hostModals = false,
                 ) {
                     val currentBinding by bindingFlow.collectAsState()
                     val b = currentBinding
@@ -880,7 +879,7 @@ private fun ExpandedCardOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             NavKeyButton(
-                                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                                icon = MiuixIcons.ChevronBackward,
                                 contentDescription = "Back",
                                 onClick = {
                                     if (p >= 0.9f && !isClosing) {

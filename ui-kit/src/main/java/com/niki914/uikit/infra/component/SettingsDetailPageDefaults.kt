@@ -9,21 +9,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 object SettingsDetailPageDefaults {
-    val HorizontalPadding: Dp = 20.dp
-    val VerticalPadding: Dp = 24.dp
-    val RootVerticalSpacing: Dp = 20.dp
-    val ContentVerticalSpacing: Dp = 20.dp
+    val HorizontalPadding: Dp = 16.dp
+    val VerticalPadding: Dp = 16.dp
+    val RootVerticalSpacing: Dp = 16.dp
+    val ContentVerticalSpacing: Dp = 12.dp
     val InlineErrorHorizontalPadding: Dp = 16.dp
     val ActionButtonReservedHeight: Dp = 56.dp
-    val DividerHorizontalPadding: Dp = 12.dp
-    val DividerThickness: Dp = 1.dp
+    val DividerHorizontalPadding: Dp = 18.dp
+    val DividerThickness: Dp = 0.5.dp
 }
 
 @Composable
 fun SettingsItemDivider(modifier: Modifier = Modifier) {
     HorizontalDivider(
         thickness = SettingsDetailPageDefaults.DividerThickness,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
         modifier = modifier.padding(
             horizontal = SettingsDetailPageDefaults.DividerHorizontalPadding,
         ),

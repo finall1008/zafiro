@@ -24,9 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.LocalThemeStyle
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.infra.ProvideLiquidScreenContentForPreview
 import com.niki914.uikit.infra.component.SettingExpandableTextItem
 import com.niki914.uikit.infra.component.SettingsGroupCard
 import com.niki914.uikit.infra.component.SettingsItemDivider
@@ -39,8 +36,8 @@ import com.niki914.uikit.infra.component.settings.item.SettingCardItem
 import com.niki914.uikit.infra.component.settings.item.SettingExpandableSlot
 import com.niki914.uikit.infra.component.settings.item.SettingLeadingSlot
 import com.niki914.uikit.infra.component.settings.item.SettingTrailingSlot
-import com.niki914.uikit.infra.component.settings.resolveConnectedShape
 import com.niki914.uikit.infra.component.settings.resolveSettingIconColors
+import com.niki914.uikit.screen.ProvideZafiroScreenContentForPreview
 
 @Composable
 private fun SettingCardItemPreviewGallery() {
@@ -50,10 +47,10 @@ private fun SettingCardItemPreviewGallery() {
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Text(
-            text = "SettingCardItem V1 架构全景试水 Preview",
+            text = "SettingCardItem HyperOS Preview",
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -70,7 +67,7 @@ private fun SettingCardItemPreviewGallery() {
             )
             SettingsItemDivider()
             SettingCardItem(
-                title = "服务运行状态 (无箭头 · 自动吞并 32dp 箭头预算)",
+                title = "服务运行状态",
                 trailingSlot = SettingTrailingSlot.Preview(
                     text = "Stopped",
                     showChevron = false,
@@ -126,7 +123,7 @@ private fun SettingCardItemPreviewGallery() {
             )
         }
 
-        SettingsGroupCard(title = "4. About 页面风格 (56dp 圆形大图标插槽)") {
+        SettingsGroupCard(title = "4. About 页面风格 (36dp G2 图标插槽)") {
             SettingCardItem(
                 title = "关于 Zafiro",
                 summary = "开源本地优先智能语音助手客户端",
@@ -235,12 +232,6 @@ private fun SettingCardItemPreviewGallery() {
             )
         }
 
-        Text(
-            text = "9. 接缝卡片与多彩图标三模分流演示",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        val isLiquid = LocalThemeStyle.current == ThemeStyle.LiquidGlass
         val demoItems = remember {
             listOf(
                 Triple("Music Management", "Manage folders, refresh library", Icons.Default.Settings),
@@ -248,90 +239,26 @@ private fun SettingCardItemPreviewGallery() {
                 Triple("Playback", "Audio behavior, crossfade, and equalizer", Icons.Default.Star),
             )
         }
-        if (isLiquid) {
-            SettingsGroupCard(title = "LiquidGlass 模式：单体卡片 + Hairline 分割线") {
-                demoItems.forEachIndexed { index, (title, summary, icon) ->
-                    val (containerColor, tint) = resolveSettingIconColors(
-                        row = SettingsRowSpec.Navigation(id = "preview_$index", title = title),
-                        index = index,
-                    )
-                    SettingCardItem(
-                        title = title,
-                        summary = summary,
-                        leadingSlot = SettingLeadingSlot.CircularIcon(
-                            imageVector = icon,
-                            containerColor = containerColor,
-                            tint = tint,
-                        ),
-                        trailingSlot = SettingTrailingSlot.Chevron(),
-                        onClick = {},
-                    )
-                    if (index != demoItems.lastIndex) {
-                        SettingsItemDivider()
-                    }
+        SettingsGroupCard(title = "9. HyperOS 分组卡片 + 细分割线演示") {
+            demoItems.forEachIndexed { index, (title, summary, icon) ->
+                val (containerColor, tint) = resolveSettingIconColors(
+                    row = SettingsRowSpec.Navigation(id = "preview_$index", title = title),
+                    index = index,
+                )
+                SettingCardItem(
+                    title = title,
+                    summary = summary,
+                    leadingSlot = SettingLeadingSlot.CircularIcon(
+                        imageVector = icon,
+                        containerColor = containerColor,
+                        tint = tint,
+                    ),
+                    trailingSlot = SettingTrailingSlot.Chevron(),
+                    onClick = {},
+                )
+                if (index != demoItems.lastIndex) {
+                    SettingsItemDivider()
                 }
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                demoItems.forEachIndexed { index, (title, summary, icon) ->
-                    val itemShape = resolveConnectedShape(index, demoItems.size)
-                    val (containerColor, tint) = resolveSettingIconColors(
-                        row = SettingsRowSpec.Navigation(id = "preview_$index", title = title),
-                        index = index,
-                    )
-                    SettingCardItem(
-                        title = title,
-                        summary = summary,
-                        leadingSlot = SettingLeadingSlot.CircularIcon(
-                            imageVector = icon,
-                            containerColor = containerColor,
-                            tint = tint,
-                        ),
-                        trailingSlot = SettingTrailingSlot.Chevron(),
-                        isStandaloneCard = true,
-                        shape = itemShape,
-                        onClick = {},
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Preview(name = "Expressive Dark Preview", showBackground = true, widthDp = 420, heightDp = 2200)
-@Composable
-private fun SettingCardItemExpressiveDarkPreview() {
-    ProvideLiquidScreenContentForPreview {
-        BaseTheme(darkTheme = true, dynamicColor = false, themeStyle = ThemeStyle.Material3Expressive) {
-            Surface {
-                SettingCardItemPreviewGallery()
-            }
-        }
-    }
-}
-
-@Preview(name = "Material 3 Dark Preview", showBackground = true, widthDp = 420, heightDp = 2200)
-@Composable
-private fun SettingCardItemMaterial3DarkPreview() {
-    ProvideLiquidScreenContentForPreview {
-        BaseTheme(darkTheme = true, dynamicColor = false, themeStyle = ThemeStyle.Material3) {
-            Surface {
-                SettingCardItemPreviewGallery()
-            }
-        }
-    }
-}
-
-@Preview(name = "Liquid Glass Dark Preview", showBackground = true, widthDp = 420, heightDp = 2200)
-@Composable
-private fun SettingCardItemLiquidDarkPreview() {
-    ProvideLiquidScreenContentForPreview {
-        BaseTheme(darkTheme = true, dynamicColor = false, themeStyle = ThemeStyle.LiquidGlass) {
-            Surface {
-                SettingCardItemPreviewGallery()
             }
         }
     }
@@ -340,7 +267,7 @@ private fun SettingCardItemLiquidDarkPreview() {
 @Preview(name = "SettingCardItem Light Preview", showBackground = true, widthDp = 420, heightDp = 2200)
 @Composable
 private fun SettingCardItemLightPreview() {
-    ProvideLiquidScreenContentForPreview {
+    ProvideZafiroScreenContentForPreview {
         BaseTheme(darkTheme = false, dynamicColor = false) {
             Surface {
                 SettingCardItemPreviewGallery()
@@ -352,7 +279,7 @@ private fun SettingCardItemLightPreview() {
 @Preview(name = "SettingCardItem Dark Preview", showBackground = true, widthDp = 420, heightDp = 2200)
 @Composable
 private fun SettingCardItemDarkPreview() {
-    ProvideLiquidScreenContentForPreview {
+    ProvideZafiroScreenContentForPreview {
         BaseTheme(darkTheme = true, dynamicColor = false) {
             Surface {
                 SettingCardItemPreviewGallery()
@@ -361,11 +288,11 @@ private fun SettingCardItemDarkPreview() {
     }
 }
 
-@Preview(name = "SettingsSpec Full Page Expressive Dark", showBackground = true, widthDp = 420, heightDp = 600)
+@Preview(name = "SettingsSpec Full Page Light", showBackground = true, widthDp = 420, heightDp = 600)
 @Composable
-private fun SettingsSpecFullPageExpressiveDarkPreview() {
-    ProvideLiquidScreenContentForPreview {
-        BaseTheme(darkTheme = true, dynamicColor = false, themeStyle = ThemeStyle.Material3Expressive) {
+private fun SettingsSpecFullPageLightPreview() {
+    ProvideZafiroScreenContentForPreview {
+        BaseTheme(darkTheme = false, dynamicColor = false) {
             Surface {
                 SampleSettingsSpecPage()
             }
@@ -373,11 +300,11 @@ private fun SettingsSpecFullPageExpressiveDarkPreview() {
     }
 }
 
-@Preview(name = "SettingsSpec Full Page Liquid Dark", showBackground = true, widthDp = 420, heightDp = 600)
+@Preview(name = "SettingsSpec Full Page Dark", showBackground = true, widthDp = 420, heightDp = 600)
 @Composable
-private fun SettingsSpecFullPageLiquidDarkPreview() {
-    ProvideLiquidScreenContentForPreview {
-        BaseTheme(darkTheme = true, dynamicColor = false, themeStyle = ThemeStyle.LiquidGlass) {
+private fun SettingsSpecFullPageDarkPreview() {
+    ProvideZafiroScreenContentForPreview {
+        BaseTheme(darkTheme = true, dynamicColor = false) {
             Surface {
                 SampleSettingsSpecPage()
             }

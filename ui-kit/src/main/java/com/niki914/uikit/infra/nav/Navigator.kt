@@ -1,7 +1,7 @@
 package com.niki914.uikit.infra.nav
 
 import androidx.compose.runtime.Stable
-import com.niki914.uikit.infra.TitleDirection
+import com.niki914.uikit.screen.TitleDirection
 
 @Stable
 class Navigator<P : Page> internal constructor(

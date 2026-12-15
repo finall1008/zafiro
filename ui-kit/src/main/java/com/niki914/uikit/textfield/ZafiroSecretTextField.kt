@@ -1,6 +1,5 @@
 package com.niki914.uikit.textfield
 
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -58,7 +57,7 @@ fun ZafiroSecretTextField(
 }
 
 @Composable
-private fun RowScope.SecretFieldVisibilityAction(
+private fun SecretFieldVisibilityAction(
     visible: Boolean,
     onToggleVisibility: () -> Unit,
     contentDescription: String,

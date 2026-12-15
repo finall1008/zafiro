@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.niki914.uikit.dialog.ZafiroDialog
 import com.niki914.uikit.dialog.ZafiroDialogButton
+import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.chat.helper.honestCopyToClipboard
 import kotlinx.coroutines.launch
@@ -89,7 +89,7 @@ fun CrashReportDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 180.dp),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = G2CardShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     SelectionContainer {

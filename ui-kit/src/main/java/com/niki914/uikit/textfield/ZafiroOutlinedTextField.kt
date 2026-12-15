@@ -7,11 +7,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
-import com.niki914.uikit.infra.LiquidGlassPresets
-import com.niki914.uikit.infra.component.LiquidTextField
 
 @Composable
 fun ZafiroOutlinedTextField(
@@ -28,47 +23,23 @@ fun ZafiroOutlinedTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     onTextLayout: ((TextLayoutResult?) -> Unit)? = null,
     leadingContent: (@Composable RowScope.() -> Unit)? = null,
-    trailingContent: (@Composable RowScope.() -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
-    when (resolvedUiStyle(UiStylePart.TextField)) {
-        ThemeStyle.LiquidGlass -> {
-            LiquidTextField(
-                value = value,
-                onValueChange = onValueChange,
-                placeholder = placeholder,
-                modifier = modifier,
-                enabled = enabled,
-                singleLine = singleLine,
-                minLines = minLines,
-                maxLines = maxLines,
-                moveCursorToEndOnFocus = moveCursorToEndOnFocus,
-                minHeight = minHeight,
-                visualTransformation = visualTransformation,
-                onTextLayout = onTextLayout,
-                backdrop = null,
-                glassStyle = LiquidGlassPresets.TextField,
-                leadingContent = leadingContent,
-                trailingContent = trailingContent,
-            )
-        }
-        ThemeStyle.Material3,
-        ThemeStyle.Material3Expressive -> {
-            MaterialOutlinedTextField(
-                value = value,
-                onValueChange = onValueChange,
-                placeholder = placeholder,
-                modifier = modifier,
-                enabled = enabled,
-                singleLine = singleLine,
-                minLines = minLines,
-                maxLines = maxLines,
-                moveCursorToEndOnFocus = moveCursorToEndOnFocus,
-                minHeight = minHeight,
-                visualTransformation = visualTransformation,
-                onTextLayout = onTextLayout,
-                leadingContent = leadingContent,
-                trailingContent = trailingContent,
-            )
-        }
-    }
+    ZafiroHyperTextField(
+        value = value,
+        onValueChange = onValueChange,
+        variant = ZafiroTextFieldVariant.Outlined,
+        modifier = modifier,
+        placeholder = placeholder,
+        enabled = enabled,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        moveCursorToEndOnFocus = moveCursorToEndOnFocus,
+        minHeight = minHeight,
+        visualTransformation = visualTransformation,
+        onTextLayout = onTextLayout,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+    )
 }

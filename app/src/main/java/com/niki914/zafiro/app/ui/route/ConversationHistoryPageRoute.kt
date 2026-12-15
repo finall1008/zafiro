@@ -1,9 +1,10 @@
 package com.niki914.zafiro.app.ui.route
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -187,7 +188,7 @@ internal fun ConversationHistoryPageRoute(
                     null
                 },
                 rightAction = TopBarActionSpec(
-                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                    icon = MiuixIcons.ChevronForward,
                     onClick = { latestOnBack() },
                     contentDescription = "Back Button",
                 ),

@@ -20,9 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.infra.component.LiquidTextField
 import com.niki914.uikit.infra.component.OptionRow
 import com.niki914.uikit.infra.component.OptionSheet
+import com.niki914.uikit.textfield.ZafiroTextField
 
 @Composable
 private fun OptionRowsContent(checkedTitle: String?) {
@@ -91,7 +91,7 @@ private fun OptionSheetPreview() {
                 onDismissRequest = {},
                 title = "Add to conversation",
                 header = {
-                    LiquidTextField(
+                    ZafiroTextField(
                         value = "",
                         onValueChange = {},
                         placeholder = "Search",
@@ -99,7 +99,7 @@ private fun OptionSheetPreview() {
                         maxLines = 1,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
                     )
                 },
             ) { dismissThen ->

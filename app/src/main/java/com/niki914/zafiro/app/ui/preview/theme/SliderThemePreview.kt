@@ -2,7 +2,6 @@ package com.niki914.zafiro.app.ui.preview.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.control.ZafiroSlider
 import com.niki914.uikit.infra.component.SettingExpandableSliderItem
 import com.niki914.uikit.scroll.ZafiroOverscrollContainer
@@ -120,40 +118,27 @@ private fun SliderThemeSample(title: String) {
 }
 
 @Preview(
-    name = "1. Liquid Glass - Slider",
+    name = "1. HyperOS Light - Slider",
     showBackground = true,
     widthDp = 412,
     heightDp = 640,
 )
 @Composable
-fun SliderLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
-        SliderThemeSample(title = "Liquid Glass 模式：手搓双层毛玻璃折射与弹性状态机")
+fun SliderHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
+        SliderThemeSample(title = "HyperOS 浅色模式：Miuix 滑块与分组卡片")
     }
 }
 
 @Preview(
-    name = "2. Material 3 (Classic) - Slider",
+    name = "2. HyperOS Dark - Slider",
     showBackground = true,
     widthDp = 412,
     heightDp = 640,
 )
 @Composable
-fun SliderMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
-        SliderThemeSample(title = "Material 3 模式：原生 M3 规范滑块 + 零 GPU 开销")
-    }
-}
-
-@Preview(
-    name = "3. Material 3 Expressive - Slider",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 640,
-)
-@Composable
-fun SliderMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
-        SliderThemeSample(title = "Material 3 Expressive 模式：PaletteStyle.Expressive 活力色系")
+fun SliderHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
+        SliderThemeSample(title = "HyperOS 深色模式：Miuix 滑块与分组卡片")
     }
 }

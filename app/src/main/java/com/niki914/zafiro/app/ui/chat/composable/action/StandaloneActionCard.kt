@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -26,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.infra.shape.G2FieldShape
+import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.zafiro.app.ui.chat.composable.body.ActionBodyDispatcher
 import com.niki914.zafiro.app.ui.chat.model.ActionContainerTone
 import com.niki914.zafiro.app.ui.chat.model.ActionUiModel
@@ -37,9 +38,9 @@ import com.niki914.zafiro.app.ui.chat.composable.spacing.BlockContentTopGap
 import com.niki914.zafiro.app.ui.chat.composable.spacing.BlockHeaderInsetCollapsed
 import com.niki914.zafiro.app.ui.chat.composable.spacing.BlockHeaderInsetExpanded
 
-private val BlockRadiusCollapsed = 24.dp
-private val BlockRadiusPressed = 30.dp
-private val BlockRadiusExpanded = 18.dp
+private val BlockRadiusCollapsed = 20.dp
+private val BlockRadiusPressed = 24.dp
+private val BlockRadiusExpanded = 16.dp
 
 @Composable
 internal fun StandaloneActionCard(
@@ -86,12 +87,13 @@ internal fun StandaloneActionCard(
         label = "standaloneInset",
     )
 
-    val shape = remember(radiusDp) { G2FieldShape(radiusDp) }
+    val shape = remember(radiusDp) { G2CardShape(radiusDp) }
 
     val resolvedContainerColor = when (action.containerTone) {
         ActionContainerTone.Tertiary -> MaterialTheme.colorScheme.tertiaryContainer
         ActionContainerTone.Default -> containerColor
     }
+    val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f * surfaceAlpha)
 
     val canToggle = !action.nonCollapsible
     val isExpanded = action.isExpanded
@@ -104,6 +106,7 @@ internal fun StandaloneActionCard(
                 scaleY = scale
             }
             .background(resolvedContainerColor.copy(alpha = surfaceAlpha), shape)
+            .border(0.5.dp, outlineColor, shape)
             .then(
                 if (!isExpanded && canToggle) {
                     Modifier.clickable(

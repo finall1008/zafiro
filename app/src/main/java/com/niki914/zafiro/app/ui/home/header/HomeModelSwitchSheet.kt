@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,10 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.niki914.okia.message.ThinkingLevel
+import com.niki914.uikit.infra.component.LocalOptionSheetContentPadding
 import com.niki914.uikit.infra.component.OptionRow
 import com.niki914.uikit.infra.component.OptionSheet
 import com.niki914.uikit.infra.component.ZafiroChip
@@ -50,7 +50,6 @@ internal fun HomeModelSwitchSheet(
         searchQuery = ""
     }
 
-    val screenH = LocalConfiguration.current.screenHeightDp.dp
     val currentModels = activeConfig?.availableModels.orEmpty()
 
     val filteredModels = remember(currentModels, searchQuery) {
@@ -66,7 +65,7 @@ internal fun HomeModelSwitchSheet(
         visible = true,
         onDismissRequest = onDismissRequest,
         title = stringResource(R.string.ui_home_model_sheet_title),
-        bodyModifier = Modifier.heightIn(min = screenH * 0.45f, max = screenH * 0.7f),
+        applyContentPadding = false,
         modifier = modifier,
         header = {
             Column(
@@ -150,15 +149,23 @@ internal fun HomeModelSwitchSheet(
             }
         },
     ) { _ ->
+        val sheetPadding = LocalOptionSheetContentPadding.current
         if (filteredModels.isEmpty()) {
             Text(
                 text = stringResource(R.string.ui_onboard_configure_model_catalog_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(sheetPadding)
+                    .padding(vertical = 8.dp),
             )
         } else {
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = sheetPadding,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 items(filteredModels, key = { it.id }) { modelItem ->
                     val isChecked = modelItem.id == activeConfig?.modelId
                     OptionRow(

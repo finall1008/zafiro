@@ -4,11 +4,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 object ZafiroTopBarDefaults {
-    val ButtonSlotHeight: Dp = 72.dp
+    val ButtonSlotHeight: Dp = 64.dp
 
-    val HorizontalPadding: Dp = 4.dp
+    val HorizontalPadding: Dp = 12.dp
 
-    val TitleHorizontalPadding: Dp = 72.dp
+    val TitleHorizontalPadding: Dp = 68.dp
 
     val ExpandedContentPadding: Dp = 16.dp
 }

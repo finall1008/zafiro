@@ -1,5 +1,6 @@
 package com.niki914.uikit.infra.component
 
+import android.content.res.Configuration
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,24 +15,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.niki914.uikit.infra.LocalLiquidScreenContentContext
-import com.niki914.uikit.infra.ReportTitleBarCollapsed
-import com.niki914.uikit.infra.TitleBarCollapseThreshold
-import com.niki914.uikit.infra.liquidScreenBottomPadding
-import com.niki914.uikit.infra.liquidScreenTopPadding
+import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.niki914.uikit.infra.component.settings.item.SettingsTokens
 import com.niki914.uikit.infra.nav.LocalPageTitle
-
+import com.niki914.uikit.screen.LocalZafiroScreenContentContext
+import com.niki914.uikit.screen.ReportTitleBarCollapsed
+import com.niki914.uikit.screen.zafiroScreenBottomPadding
+import com.niki914.uikit.screen.zafiroScreenTopPadding
 import com.niki914.uikit.scroll.ZafiroScrollableContainer
-import com.niki914.uikit.infra.scrollbar.LiquidScrollbarDefaults
-import com.niki914.uikit.infra.scrollbar.rememberLiquidOverscrollController
-import com.niki914.uikit.infra.scrollbar.rememberScrollStateAdapter
+import com.niki914.uikit.scroll.rememberZafiroOverscrollController
+import com.niki914.uikit.scroll.rememberZafiroScrollStateAdapter
+
+private val SettingsTitleCollapseThreshold = 55.dp
+private const val OverscrollCollapseDamping = 0.52f
 
 @Composable
 fun SettingsListPageContent(
@@ -43,18 +48,20 @@ fun SettingsListPageContent(
 ) {
     val scrollState =
         rememberSaveable(saver = ScrollState.Saver, init = { ScrollState(initial = 0) })
-    val collapseRangePx = with(LocalDensity.current) { TitleBarCollapseThreshold.toPx() }
-    val isTitleCollapsible = LocalLiquidScreenContentContext.current.isTitleCollapsible
+    val collapseRangePx = with(LocalDensity.current) { SettingsTitleCollapseThreshold.toPx() }
+    val fadeRangePx = collapseRangePx * TeakChromeDefaults.CollapseFadeFraction
+    val isTitleCollapsible = LocalZafiroScreenContentContext.current.isTitleCollapsible
 
-    val resolvedBottomPadding = contentBottomPadding ?: liquidScreenBottomPadding()
-    val overscrollController = rememberLiquidOverscrollController()
-    val scrollbarState = rememberScrollStateAdapter(scrollState, overscrollController)
+    val resolvedTopPadding = zafiroScreenTopPadding(TeakChromeDefaults.ContentTopPadding)
+    val resolvedBottomPadding = contentBottomPadding ?: zafiroScreenBottomPadding()
+    val overscrollController = rememberZafiroOverscrollController()
+    val scrollbarState = rememberZafiroScrollStateAdapter(scrollState, overscrollController)
 
     ReportTitleBarCollapsed {
         if (isTitleCollapsible) {
             val upwardOverscrollPx = (-overscrollController.overscrollOffset.value).coerceAtLeast(0f)
-            val effectiveScrollPx = scrollState.value + upwardOverscrollPx / LiquidScrollbarDefaults.RubberBandDamping
-            effectiveScrollPx > collapseRangePx
+            val effectiveScrollPx = scrollState.value + upwardOverscrollPx / OverscrollCollapseDamping
+            effectiveScrollPx > fadeRangePx
         } else {
             scrollState.value > 0 || overscrollController.overscrollOffset.value < 0f
         }
@@ -68,10 +75,19 @@ fun SettingsListPageContent(
         Modifier
     }
 
+    val configuration = LocalConfiguration.current
+    val isCompactPortrait = configuration.smallestScreenWidthDp < 600 &&
+        configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+    val largeTitleFontSize = if (isCompactPortrait) {
+        TeakChromeDefaults.CompactLargeTitleFontSize
+    } else {
+        TeakChromeDefaults.LargeTitleFontSize
+    }
+
     ZafiroScrollableContainer(
         state = scrollbarState,
         overscrollController = overscrollController,
-        topClearance = liquidScreenTopPadding(24.dp),
+        topClearance = resolvedTopPadding,
         bottomClearance = resolvedBottomPadding,
         modifier = modifier,
     ) {
@@ -81,33 +97,48 @@ fun SettingsListPageContent(
                 .then(contentModifier)
                 .verticalScroll(scrollState)
                 .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = liquidScreenTopPadding(24.dp),
+                    start = TeakChromeDefaults.ContentHorizontalPadding,
+                    end = TeakChromeDefaults.ContentHorizontalPadding,
+                    top = resolvedTopPadding,
                     bottom = resolvedBottomPadding,
                 ),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(SettingsTokens.SectionSpacing),
         ) {
-        val pageTitle = LocalPageTitle.current
-        if (isTitleCollapsible && pageTitle.isNotBlank()) {
-            Text(
-                text = pageTitle,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val upwardOverscrollPx = (-overscrollController.overscrollOffset.value).coerceAtLeast(0f)
-                        val effectiveScrollPx = scrollState.value + upwardOverscrollPx / LiquidScrollbarDefaults.RubberBandDamping
-                        alpha = 1f - (effectiveScrollPx / collapseRangePx).coerceIn(0f, 1f)
-                    },
-            )
+            val pageTitle = LocalPageTitle.current
+            if (isTitleCollapsible && pageTitle.isNotBlank()) {
+                Text(
+                    text = pageTitle,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = largeTitleFontSize,
+                        fontWeight = FontWeight.Normal,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = TeakChromeDefaults.LargeTitleStartPadding,
+                            bottom = 4.dp,
+                        )
+                        .graphicsLayer {
+                            val upwardOverscrollPx =
+                                (-overscrollController.overscrollOffset.value).coerceAtLeast(0f)
+                            val effectiveScrollPx =
+                                scrollState.value + upwardOverscrollPx / OverscrollCollapseDamping
+                            val fadeProgress = (effectiveScrollPx / fadeRangePx).coerceIn(0f, 1f)
+                            alpha = 1f - fadeProgress
+                            renderEffect = if (fadeProgress > 0.001f) {
+                                val radius = TeakChromeDefaults.CollapseBlurRadius.toPx() * fadeProgress
+                                BlurEffect(radius, radius, TileMode.Clamp)
+                            } else {
+                                null
+                            }
+                        },
+                )
+            }
+            if (!description.isNullOrBlank()) {
+                PageDescriptionText(text = description)
+            }
+            content()
         }
-        if (!description.isNullOrBlank()) {
-            PageDescriptionText(text = description)
-        }
-        content()
     }
-}
 }

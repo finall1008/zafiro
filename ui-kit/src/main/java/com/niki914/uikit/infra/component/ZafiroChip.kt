@@ -3,29 +3,29 @@ package com.niki914.uikit.infra.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.niki914.uikit.base.LocalThemeStyle
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.infra.shape.G2FieldShape
+import com.aritxonly.teak.common.material.miuixControlFeedback
+import com.niki914.uikit.infra.shape.G2CapsuleShape
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixIndication
 
 @Composable
 fun ZafiroChip(
@@ -36,62 +36,67 @@ fun ZafiroChip(
     enabled: Boolean = true,
     minWidth: Dp = 56.dp,
 ) {
-    val haptics = LocalHapticFeedback.current
-    val themeStyle = LocalThemeStyle.current
+    val shape = G2CapsuleShape()
     val interactionSource = remember { MutableInteractionSource() }
+    val indication = remember { MiuixIndication() }
 
-    val targetBgColor = when {
-        selected -> when (themeStyle) {
-            ThemeStyle.LiquidGlass -> MaterialTheme.colorScheme.primaryContainer
-            ThemeStyle.Material3Expressive -> MaterialTheme.colorScheme.primaryContainer
-            else -> MaterialTheme.colorScheme.primaryContainer
-        }
-        else -> when (themeStyle) {
-            ThemeStyle.LiquidGlass -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
-            ThemeStyle.Material3Expressive -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
-        }
+    val targetContainer = when {
+        !enabled && selected -> MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
+        !enabled -> MiuixTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
+        selected -> MiuixTheme.colorScheme.primaryContainer
+        else -> MiuixTheme.colorScheme.secondaryContainer
+    }
+    val targetContent = when {
+        !enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
+        selected -> MiuixTheme.colorScheme.onPrimaryContainer
+        else -> MiuixTheme.colorScheme.onSecondaryContainer
+    }
+    val targetBorder = when {
+        !enabled -> Color.Transparent
+        selected -> MiuixTheme.colorScheme.primary.copy(alpha = 0.45f)
+        else -> MiuixTheme.colorScheme.outline.copy(alpha = 0.35f)
     }
 
-    val targetContentColor = when {
-        selected -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    val animatedBgColor by animateColorAsState(
-        targetValue = targetBgColor,
-        animationSpec = tween(durationMillis = 200),
-        label = "zafiroChipBgColor",
+    val containerColor by animateColorAsState(
+        targetValue = targetContainer,
+        animationSpec = tween(durationMillis = 160),
+        label = "ChipContainer",
     )
-    val animatedContentColor by animateColorAsState(
-        targetValue = targetContentColor,
-        animationSpec = tween(durationMillis = 200),
-        label = "zafiroChipContentColor",
+    val contentColor by animateColorAsState(
+        targetValue = targetContent,
+        animationSpec = tween(durationMillis = 160),
+        label = "ChipContent",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = targetBorder,
+        animationSpec = tween(durationMillis = 160),
+        label = "ChipBorder",
     )
 
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = minWidth)
-            .clip(G2FieldShape(32.dp))
-            .background(animatedBgColor)
+            .defaultMinSize(minWidth = minWidth, minHeight = 36.dp)
+            .miuixControlFeedback(enabled = enabled, shape = shape)
+            .clip(shape)
+            .background(color = containerColor, shape = shape)
+            .border(width = 1.dp, color = borderColor, shape = shape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = indication,
                 enabled = enabled,
                 role = Role.RadioButton,
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    onClick()
-                },
+                onClick = onClick,
             )
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        MiuixText(
             text = label,
-            color = animatedContentColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Normal,
+            style = MiuixTheme.textStyles.footnote1,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

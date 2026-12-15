@@ -19,7 +19,6 @@ object StoreDescriptorRegistry {
     const val RULES_MASKING_ID = "rules.masking"
     const val PROMPTS_QUICK_ID = "prompts.quick"
     const val APP_STATE_ID = "app.state"
-    const val UI_STYLES_ID = "ui.styles"
     const val AGENT_CONFIG_PREFIX = "agent.config."
     const val MAIN_AGENT_ID = "main"
 
@@ -88,7 +87,6 @@ object StoreDescriptorRegistry {
             """{"prompts":[]}"""
         ),
         StoreDescriptor(APP_STATE_ID, "settings/app_state.json"),
-        StoreDescriptor(UI_STYLES_ID, "settings/ui_styles.json", """{"overrides":{}}"""),
     )
 
     private val staticDescriptorById = staticDescriptors.associateBy(StoreDescriptor::id)

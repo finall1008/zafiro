@@ -580,52 +580,12 @@
     <string name="ui_settings_configure_context_window_label">Контекстное окно</string>
     <string name="ui_settings_configure_context_window_placeholder">Например: 1000000 или 1M</string>
     <string name="ui_settings_configure_error_context_window_invalid">Введите корректное число не меньше 1000, поддерживаются k/m/b</string>
-    <string name="ui_settings_theme_style_title">Стиль</string>
-    <string name="ui_theme_style_liquid">Glass</string>
-    <string name="ui_theme_style_md3">MD3</string>
-    <string name="ui_theme_style_md3e">MD3E</string>
-    <string name="ui_theme_style_custom">Пользовательский</string>
-    <string name="ui_theme_style_unified">Единый стиль</string>
-
-    <string name="ui_theme_group_controls">Элементы управления</string>
-    <string name="ui_theme_group_layout">Макет и навигация</string>
-    <string name="ui_theme_group_system">Анимации и система</string>
-
-    <string name="ui_theme_part_button">Кнопки</string>
-
-    <string name="ui_theme_part_switch">Переключатель</string>
-
-    <string name="ui_theme_part_slider">Ползунок</string>
-
-    <string name="ui_theme_part_text_field">Текстовое поле</string>
-
-    <string name="ui_theme_part_loading">Индикатор загрузки</string>
-
-    <string name="ui_theme_part_top_bar_buttons">Кнопки панели навигации</string>
-
-    <string name="ui_theme_part_top_bar_plate">Фон панели навигации</string>
-
-    <string name="ui_theme_part_composer">Поле ввода чата</string>
-
-    <string name="ui_theme_part_search">Панель поиска</string>
-
-    <string name="ui_theme_part_page_scroll">Прокрутка страницы</string>
-
-    <string name="ui_theme_part_dialog">Диалоги</string>
-
-    <string name="ui_theme_part_menu">Выпадающее меню</string>
-
-    <string name="ui_theme_part_settings">Карточки настроек</string>
-
-    <string name="ui_theme_preview_primary_btn">Основная</string>
-    <string name="ui_theme_preview_tonal_btn">Тональная</string>
-    <string name="ui_theme_preview_loading_hint">Обработка…</string>
-    <string name="ui_theme_preview_input_hint">Введите текст…</string>
 
     <string name="ui_theme_mode_system">Как в системе</string>
     <string name="ui_theme_mode_light">Светлая</string>
     <string name="ui_theme_mode_dark">Тёмная</string>
     <string name="ui_theme_color_dynamic">Динамические цвета обоев</string>
+    <string name="ui_theme_color_hyper_blue">Синий HyperOS</string>
     <string name="ui_theme_color_rose">Роза</string>
     <string name="ui_theme_color_blossom">Цветение</string>
     <string name="ui_theme_color_lavender">Лаванда</string>

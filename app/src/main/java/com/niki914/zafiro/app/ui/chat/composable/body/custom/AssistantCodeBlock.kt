@@ -1,6 +1,7 @@
 package com.niki914.zafiro.app.ui.chat.composable.body.custom
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +25,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mikepenz.markdown.compose.LocalMarkdownColors
-import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.LocalMarkdownPadding
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBackground
+import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.zafiro.app.ui.chat.helper.CopyBtnGap
 import com.niki914.zafiro.app.ui.chat.helper.CopyBtnSize
 import com.niki914.zafiro.app.ui.chat.helper.MiniCopyButton
@@ -46,10 +46,10 @@ internal fun AssistantCodeBlock(
         backgroundCodeColor.compositeOver(surfaceColor)
     }
 
-    val codeBackgroundCornerSize = LocalMarkdownDimens.current.codeBackgroundCornerSize
     val codeBlockPadding = LocalMarkdownPadding.current.codeBlock
     val isNotBlank = remember(code) { code.isNotBlank() }
-    val shape = RoundedCornerShape(codeBackgroundCornerSize)
+    val shape = remember { G2CardShape(16.dp) }
+    val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
     val textColor = style.color.takeOrElse { LocalMarkdownColors.current.text }
 
     // WHY: force LTR so code stays left-aligned and the copy button stays top-right under RTL layouts.
@@ -59,7 +59,8 @@ internal fun AssistantCodeBlock(
             shape = shape,
             modifier = modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(vertical = 8.dp)
+                .border(0.5.dp, outlineColor, shape),
             showHeader = false,
             code = code,
         ) {

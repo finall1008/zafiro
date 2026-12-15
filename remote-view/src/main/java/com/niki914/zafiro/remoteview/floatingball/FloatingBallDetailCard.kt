@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +58,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.niki914.uikit.base.BaseTheme
 import com.niki914.uikit.infra.shape.G2CardShape
+import com.niki914.uikit.infra.shape.G2FieldShape
 import com.niki914.zafiro.api.model.ApprovalRequest
 import com.niki914.zafiro.remoteview.R
 import kotlinx.coroutines.launch
@@ -271,12 +271,13 @@ fun FloatingBallDetailCardContent(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                val commandShape = G2CardShape(12.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surfaceContainerHighest, RoundedCornerShape(12.dp))
+                        .clip(commandShape)
+                        .background(colors.surfaceContainerHighest, commandShape)
                         .padding(12.dp),
                 ) {
                     Text(
@@ -450,11 +451,11 @@ private fun DetailActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(
+    val shape = G2FieldShape(
         topStart = topCorner,
         topEnd = topCorner,
-        bottomStart = bottomCorner,
         bottomEnd = bottomCorner,
+        bottomStart = bottomCorner,
     )
     val haptics = LocalHapticFeedback.current
     Box(

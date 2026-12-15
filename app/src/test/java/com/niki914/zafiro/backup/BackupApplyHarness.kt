@@ -112,7 +112,6 @@ internal class BackupApplyHarness(
         val attachment = FilesBlock.block(listOf(FileRef("/storage/emulated/0/Download/report.pdf")))!!
         return BackupSnapshot(
             appStateJson = """{"draft_text":"hello","last_opened_conversation_id":"c1","pinned_conversations":[{"id":"c1","pinned_at":5}],"theme_mode":"dark"}""",
-            uiStylesJson = """{"overrides":{"composer":"md3"}}""",
             modelsJson = """{"active_id":"m","prompt":"be brief","configs":[{"id":"m","api_key":"sk-live","endpoint":"https://example.test"}]}""",
             memoryJson = """{"memories":[{"id":"mem","content":"likes tea"}]}""",
             mcpServersJson = """{"servers":[{"id":"local","name":"Local","url":"http://127.0.0.1","headers":{"Authorization":"secret-token"}}]}""",
@@ -149,7 +148,6 @@ internal class BackupApplyHarness(
             BackupPartition.Memory to snapshot.memoryJson,
             BackupPartition.Models to snapshot.modelsJson,
             BackupPartition.Preferences to snapshot.appStateJson,
-            BackupPartition.UiStyles to snapshot.uiStylesJson,
             BackupPartition.McpServers to snapshot.mcpServersJson,
             BackupPartition.McpService to snapshot.mcpServiceJson,
             BackupPartition.BuiltinTools to snapshot.builtinToolsJson,
@@ -285,7 +283,6 @@ internal class MemoryBackupStore(
     var pyInstall = File(root, "downloads/py_install_apk").absolutePath
     var pyDownload = File(root, "downloads/py_download_file").absolutePath
     var appStateJson = "{}"
-    var uiStylesJson = """{"overrides":{}}"""
     var modelsJson = """{"active_id":"","prompt":"","configs":[]}"""
     var memoryJson = """{"memories":[]}"""
     var mcpServersJson = """{"servers":[]}"""
@@ -308,7 +305,6 @@ internal class MemoryBackupStore(
     override suspend fun read(groups: Set<BackupGroup>): BackupSnapshot {
         return BackupSnapshot(
             appStateJson = appStateJson,
-            uiStylesJson = uiStylesJson,
             modelsJson = modelsJson,
             memoryJson = memoryJson,
             mcpServersJson = mcpServersJson,
@@ -341,7 +337,6 @@ internal class MemoryBackupStore(
             BackupPartition.Memory -> memoryJson = json
             BackupPartition.Models -> modelsJson = json
             BackupPartition.Preferences -> appStateJson = json
-            BackupPartition.UiStyles -> uiStylesJson = json
             BackupPartition.McpServers -> mcpServersJson = json
             BackupPartition.McpService -> mcpServiceJson = json
             BackupPartition.BuiltinTools -> builtinToolsJson = json
@@ -396,7 +391,6 @@ internal class MemoryBackupStore(
 
     fun clear() {
         appStateJson = "{}"
-        uiStylesJson = """{"overrides":{}}"""
         modelsJson = """{"active_id":"","prompt":"","configs":[]}"""
         memoryJson = """{"memories":[]}"""
         mcpServersJson = """{"servers":[]}"""

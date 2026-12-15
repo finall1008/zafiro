@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.infra.component.SettingExpandableTextCard
 import com.niki914.uikit.infra.component.SettingsGroupCard
 import com.niki914.uikit.scroll.ZafiroOverscrollContainer
@@ -156,46 +155,31 @@ private fun TextFieldThemeSample(title: String) {
 }
 
 @Preview(
-    name = "1. Liquid Glass",
+    name = "1. HyperOS Light - TextField",
     showBackground = true,
     widthDp = 412,
     heightDp = 860,
 )
 @Composable
-fun TextFieldLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
+fun TextFieldHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
         TextFieldThemeSample(
-            title = "Liquid Glass 模式：圆角毛玻璃槽包裹 + 内部独立 rememberLayerBackdrop 隔离（零 Crash）",
+            title = "HyperOS 浅色模式：连续圆角输入框与分组设置卡片",
         )
     }
 }
 
 @Preview(
-    name = "2. Material 3 (Classic)",
+    name = "2. HyperOS Dark - TextField",
     showBackground = true,
     widthDp = 412,
     heightDp = 860,
 )
 @Composable
-fun TextFieldMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
+fun TextFieldHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
         TextFieldThemeSample(
-            title = "Material 3 模式：设置项纯外边框（Outlined） + 对话框纯贴底线（Underline），零灰底色块",
-        )
-    }
-}
-
-@Preview(
-    name = "3. Material 3 Expressive",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 860,
-)
-@Composable
-fun TextFieldMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
-        TextFieldThemeSample(
-            title = "Material 3 Expressive 模式：Spring 弹性触感反馈 + 纯边框/纯下划线",
+            title = "HyperOS 深色模式：连续圆角输入框与分组设置卡片",
         )
     }
 }

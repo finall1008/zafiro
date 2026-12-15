@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.button.ZafiroButton
 import com.niki914.uikit.button.ZafiroScrollToBottomButton
 import com.niki914.uikit.button.ZafiroTonalButton
@@ -155,40 +154,27 @@ private fun ButtonThemeSample(title: String) {
 }
 
 @Preview(
-    name = "1. Liquid Glass - Buttons",
+    name = "1. HyperOS Light - Buttons",
     showBackground = true,
     widthDp = 412,
     heightDp = 640,
 )
 @Composable
-fun ButtonLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
-        ButtonThemeSample(title = "Liquid Glass 模式：毛玻璃光泽底座 + 阻尼拖拽弹性形变")
+fun ButtonHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
+        ButtonThemeSample(title = "HyperOS 浅色模式：Miuix 连续圆角按钮 + 触感反馈")
     }
 }
 
 @Preview(
-    name = "2. Material 3 (Classic) - Buttons",
+    name = "2. HyperOS Dark - Buttons",
     showBackground = true,
     widthDp = 412,
     heightDp = 640,
 )
 @Composable
-fun ButtonMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
-        ButtonThemeSample(title = "Material 3 模式：原生实心胶囊底座 + 水波纹 + 零额外 GPU 开销")
-    }
-}
-
-@Preview(
-    name = "3. Material 3 Expressive - Buttons",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 640,
-)
-@Composable
-fun ButtonMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
-        ButtonThemeSample(title = "Material 3 Expressive 模式：Squircle 表现力圆角 + 物理弹簧挤压 (springSquish)")
+fun ButtonHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
+        ButtonThemeSample(title = "HyperOS 深色模式：Miuix 连续圆角按钮 + 触感反馈")
     }
 }

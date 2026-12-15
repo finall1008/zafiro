@@ -34,6 +34,7 @@ rootProject.name = "Zafiro"
 include(":app")
 include(":xposed-api")
 include(":xposed-runtime")
+include(":teakui")
 include(":ui-kit")
 include(":remote-view")
 include(":store")

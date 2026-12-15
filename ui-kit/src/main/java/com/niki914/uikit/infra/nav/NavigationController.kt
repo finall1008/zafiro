@@ -14,7 +14,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.niki914.uikit.infra.TitleDirection
+import com.niki914.uikit.screen.TitleDirection
 
 @Stable
 class TitleBarScrollState {

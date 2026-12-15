@@ -43,8 +43,8 @@ import kotlinx.coroutines.delay
 fun SettingsItemSurface(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    minHeight: Dp = 64.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+    minHeight: Dp = 56.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
     hapticFeedbackType: HapticFeedbackType? = HapticFeedbackType.ContextClick,
     highlightPulseKey: Any? = null,
     highlightPulseDurationMillis: Int = 500,
@@ -67,7 +67,7 @@ fun SettingsItemSurface(
             )
 
     val restingColor = Color.Transparent
-    val pressedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val pressedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
 
     var backgroundColor by remember { mutableStateOf(restingColor) }
     var surfaceOriginInWindow by remember { mutableStateOf(Offset.Zero) }
@@ -77,7 +77,7 @@ fun SettingsItemSurface(
         } else {
             restingColor
         },
-        animationSpec = tween(durationMillis = 500),
+        animationSpec = tween(durationMillis = 200),
         label = "settingsItemSurfaceBackground",
     )
 

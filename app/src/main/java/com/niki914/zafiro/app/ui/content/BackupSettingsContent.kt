@@ -8,11 +8,12 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.niki914.uikit.control.ZafiroLoadingIndicator
 import com.niki914.uikit.button.ZafiroButton
 import com.niki914.uikit.control.ZafiroSwitch
+import com.niki914.uikit.infra.component.LocalOptionSheetContentPadding
 import com.niki914.uikit.infra.component.OptionRow
 import com.niki914.uikit.infra.component.OptionSheet
 import com.niki914.uikit.infra.component.SheetIconButton
@@ -245,13 +246,12 @@ private fun BackupOptionSheet(
     val inspecting = sheet?.phase == BackupSheetPhase.Inspecting
     val choosing = sheet?.phase == BackupSheetPhase.Choosing
     val dismissible = choosing || inspecting
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     OptionSheet(
         visible = sheet != null,
         onDismissRequest = { onIntent(BackupSettingsIntent.Dismiss) },
         dismissible = dismissible,
+        applyContentPadding = false,
         title = sheet?.let { stringResource(it.kind.titleRes()) },
-        bodyModifier = Modifier.heightIn(max = screenHeight * 0.85f),
         header = {
             if (sheet != null) {
                 BackupSheetSlot(
@@ -277,10 +277,13 @@ private fun BackupOptionSheet(
         },
     ) { _ ->
         if (sheet == null) return@OptionSheet
+        val sheetPadding = LocalOptionSheetContentPadding.current
         Column(
             modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(sheetPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             sheet.options.forEach { group ->
                 OptionRow(
@@ -311,7 +314,7 @@ private fun BackupSheetSlot(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+            .padding(start = 12.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SheetToggleIcon(
@@ -395,7 +398,7 @@ private fun IncludeSecretsRow(
                     onIncludeSecrets(include)
                 },
             )
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

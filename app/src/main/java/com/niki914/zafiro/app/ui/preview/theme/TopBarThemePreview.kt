@@ -10,17 +10,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,20 +31,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.emptyBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.LocalThemeStyle
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.infra.internal.LiquidTopBarBackground
-import com.niki914.uikit.screen.TitleDirection
+import com.niki914.uikit.infra.nav.TitleBarScrollState
+import com.niki914.uikit.infra.shape.G2CardShape
+import com.niki914.uikit.screen.ZafiroScreen
 import com.niki914.uikit.screen.ZafiroScreenTitle
 import com.niki914.uikit.screen.ZafiroScreenTitleContent
 import com.niki914.uikit.screen.ZafiroScreenTitleText
-import com.niki914.uikit.screen.ZafiroTopBar
-import com.niki914.uikit.screen.ZafiroTopBarDefaults
-import com.niki914.uikit.screen.internal.MaterialTopBarBackground
+import com.niki914.uikit.screen.rememberZafiroScreenState
 
 @Composable
 private fun SampleBackgroundContent() {
@@ -74,7 +69,7 @@ private fun SampleBackgroundContent() {
 private fun PreviewHomeTitleChip(modelName: String = "Gemini 2.5 Flash") {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(G2CardShape(16.dp))
             .clickable { }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -107,74 +102,45 @@ private fun TopBarThemeContainer(
     leftButton: (@Composable () -> Unit)? = null,
     rightButton: (@Composable () -> Unit)? = null,
 ) {
-    val barHeight = ZafiroTopBarDefaults.ButtonSlotHeight
-    val themeStyle = LocalThemeStyle.current
-    val isLiquid = themeStyle == ThemeStyle.LiquidGlass
+    val screenState = rememberZafiroScreenState(
+        title = title,
+        showLeftButton = showLeftButton,
+        showRightButton = showRightButton,
+        showBlurLayer = true,
+    )
 
-    val contentBackdrop = rememberLayerBackdrop()
-    val chromeBackdrop = rememberLayerBackdrop()
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+    ZafiroScreen(
+        state = screenState,
+        titleBarScroll = remember { TitleBarScrollState() },
+        leftButton = leftButton,
+        rightButton = rightButton,
+        onLeftClick = {},
+        onRightClick = {},
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (isLiquid) Modifier.layerBackdrop(contentBackdrop) else Modifier
-                ),
+                .background(MaterialTheme.colorScheme.background),
         ) {
             SampleBackgroundContent()
         }
-
-        if (isLiquid) {
-            LiquidTopBarBackground(
-                contentBackdrop = contentBackdrop,
-                chromeBackdrop = chromeBackdrop,
-                chromeHeight = barHeight,
-                buttonSlotHeight = barHeight,
-                topInset = 0.dp,
-                barAlpha = 1f,
-            )
-        } else {
-            MaterialTopBarBackground(
-                chromeHeight = barHeight,
-                barAlpha = 1f,
-            )
-        }
-
-        ZafiroTopBar(
-            title = title,
-            titleDirection = TitleDirection.Forward,
-            baseTitleAlpha = 1f,
-            topInset = 0.dp,
-            backdrop = if (isLiquid) contentBackdrop else emptyBackdrop(),
-            showLeftButton = showLeftButton,
-            showRightButton = showRightButton,
-            leftButton = leftButton,
-            rightButton = rightButton,
-            onLeftClick = {},
-            onRightClick = {},
-        )
     }
 }
 
 @Preview(
-    name = "1. Liquid Glass - TopBar & Buttons",
+    name = "1. HyperOS Light - TopBar & Buttons",
     showBackground = true,
     widthDp = 412,
     heightDp = 360,
 )
 @Composable
-fun TopBarLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
+fun TopBarHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
         TopBarThemeContainer(
-            title = ZafiroScreenTitleText("Liquid Glass 标题栏"),
+            title = ZafiroScreenTitleText("HyperOS 标题栏"),
             leftButton = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = MiuixIcons.ChevronBackward,
                     contentDescription = "Back",
                 )
             },
@@ -189,14 +155,14 @@ fun TopBarLiquidPreview() {
 }
 
 @Preview(
-    name = "2. Material 3 - Home Chat TopBar (Centered Chip)",
+    name = "2. HyperOS Light - Home Chat TopBar (Centered Chip)",
     showBackground = true,
     widthDp = 412,
     heightDp = 360,
 )
 @Composable
-fun TopBarMaterial3HomeChatPreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
+fun TopBarHyperHomeChatPreview() {
+    BaseTheme(darkTheme = false) {
         TopBarThemeContainer(
             title = ZafiroScreenTitleContent(content = { PreviewHomeTitleChip() }),
             leftButton = {
@@ -216,20 +182,20 @@ fun TopBarMaterial3HomeChatPreview() {
 }
 
 @Preview(
-    name = "3. Material 3 - Settings (No Right Button)",
+    name = "3. HyperOS Light - Settings (No Right Button)",
     showBackground = true,
     widthDp = 412,
     heightDp = 360,
 )
 @Composable
-fun TopBarMaterial3SettingsPreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
+fun TopBarHyperSettingsPreview() {
+    BaseTheme(darkTheme = false) {
         TopBarThemeContainer(
             title = ZafiroScreenTitleText("Appearance & Language"),
             showRightButton = false,
             leftButton = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = MiuixIcons.ChevronBackward,
                     contentDescription = "Back",
                 )
             },
@@ -239,19 +205,19 @@ fun TopBarMaterial3SettingsPreview() {
 }
 
 @Preview(
-    name = "4. Material 3 Expressive - TopBar & Buttons",
+    name = "4. HyperOS Dark - TopBar & Buttons",
     showBackground = true,
     widthDp = 412,
     heightDp = 360,
 )
 @Composable
-fun TopBarMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
+fun TopBarHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
         TopBarThemeContainer(
-            title = ZafiroScreenTitleText("Material 3 Expressive"),
+            title = ZafiroScreenTitleText("HyperOS 深色标题栏"),
             leftButton = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = MiuixIcons.ChevronBackward,
                     contentDescription = "Back",
                 )
             },

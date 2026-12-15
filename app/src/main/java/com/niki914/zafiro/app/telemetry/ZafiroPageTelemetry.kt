@@ -28,7 +28,6 @@ import com.niki914.zafiro.app.ui.nav.SkillDetailPage
 import com.niki914.zafiro.app.ui.nav.StartupPage
 import com.niki914.zafiro.app.ui.nav.TakeoverRuleDetailPage
 import com.niki914.zafiro.app.ui.nav.TextActionDetailPage
-import com.niki914.zafiro.app.ui.nav.ThemeStylesPage
 import com.niki914.zafiro.app.ui.nav.ViewerPage
 import com.niki914.zafiro.app.ui.nav.VirtualDisplayPage
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
@@ -61,7 +60,6 @@ internal fun ZafiroPage.toTelemetryName(): String = when (this) {
     is SkillDetailPage -> "SkillDetailPage"
     is BuiltinToolGroupDetailPage -> "BuiltinToolGroupDetailPage"
     MarkdownScalePage -> "MarkdownScalePage"
-    ThemeStylesPage -> "ThemeStylesPage"
     FloatingBallSettingsPage -> "FloatingBallSettingsPage"
     is ViewerPage -> "ViewerPage"
     is VirtualDisplayPage -> "VirtualDisplayPage"

@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.control.ZafiroSwitch
 import com.niki914.uikit.infra.component.SettingToggleItem
 
@@ -139,40 +138,27 @@ private fun SwitchThemeSample(title: String) {
 }
 
 @Preview(
-    name = "1. Liquid Glass - Switch",
+    name = "1. HyperOS Light - Switch",
     showBackground = true,
     widthDp = 412,
     heightDp = 300,
 )
 @Composable
-fun SwitchLiquidPreview() {
-    BaseTheme(themeStyle = ThemeStyle.LiquidGlass) {
-        SwitchThemeSample(title = "Liquid Glass 模式：手搓双层毛玻璃折射与弹性状态机")
+fun SwitchHyperLightPreview() {
+    BaseTheme(darkTheme = false) {
+        SwitchThemeSample(title = "HyperOS 浅色模式：Miuix 开关与设置行")
     }
 }
 
 @Preview(
-    name = "2. Material 3 (Classic) - Switch",
+    name = "2. HyperOS Dark - Switch",
     showBackground = true,
     widthDp = 412,
     heightDp = 300,
 )
 @Composable
-fun SwitchMaterial3Preview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3) {
-        SwitchThemeSample(title = "Material 3 模式：原生 M3 规范开关 + 零 GPU 开销")
-    }
-}
-
-@Preview(
-    name = "3. Material 3 Expressive - Switch",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 300,
-)
-@Composable
-fun SwitchMaterial3ExpressivePreview() {
-    BaseTheme(themeStyle = ThemeStyle.Material3Expressive) {
-        SwitchThemeSample(title = "Material 3 Expressive 模式：PaletteStyle.Expressive 活力色系")
+fun SwitchHyperDarkPreview() {
+    BaseTheme(darkTheme = true) {
+        SwitchThemeSample(title = "HyperOS 深色模式：Miuix 开关与设置行")
     }
 }

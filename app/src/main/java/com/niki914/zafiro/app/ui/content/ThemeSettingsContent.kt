@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.LightMode
@@ -41,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
 import com.niki914.uikit.base.LocalAppDarkTheme
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.dialog.ZafiroSingleChoiceDialog
 import com.niki914.uikit.infra.component.settings.SettingsPageSpec
 import com.niki914.uikit.infra.component.settings.SettingsRowAction
@@ -59,7 +57,6 @@ import com.niki914.zafiro.app.ui.model.ThemeSettingsEffect
 import com.niki914.zafiro.app.ui.model.ThemeSettingsIntent
 import com.niki914.zafiro.app.ui.model.ThemeSettingsViewModel
 import com.niki914.zafiro.app.ui.nav.MarkdownScalePage
-import com.niki914.zafiro.app.ui.nav.ThemeStylesPage
 import com.niki914.zafiro.app.ui.nav.SettingsDetailPage
 import com.niki914.zafiro.app.ui.nav.ZafiroPage
 import com.niki914.zafiro.app.ui.nav.ZafiroSettingsGroup
@@ -70,7 +67,6 @@ import kotlin.math.roundToInt
 private const val LANGUAGE_ROW_ID = "theme.language"
 private const val MARKDOWN_SCALE_ROW_ID = "theme.markdown_scale"
 private const val MODEL_CHOOSER_STYLE_ROW_ID = "theme.model_chooser_style"
-private const val THEME_STYLE_ROW_ID = "theme.style"
 
 private data class ModelChooserStyleOption(
     val style: ModelChooserStyle,
@@ -135,12 +131,14 @@ private fun ExistingBackupHint(
 }
 
 internal val ThemeSeedColors: List<Int> = listOf(
-    0xFFFEB4A7.toInt(), 0xFFFFB3C0.toInt(), 0xFFFCAAFF.toInt(), 0xFFB9C3FF.toInt(),
-    0xFF62D3FF.toInt(), 0xFF44D9F1.toInt(), 0xFF52DBC9.toInt(), 0xFF78DD77.toInt(),
-    0xFF9FD75C.toInt(), 0xFFC1D02D.toInt(), 0xFFFABD00.toInt(), 0xFFFFB86E.toInt(),
+    0xFF3482FF.toInt(), 0xFFFEB4A7.toInt(), 0xFFFFB3C0.toInt(), 0xFFFCAAFF.toInt(),
+    0xFFB9C3FF.toInt(), 0xFF62D3FF.toInt(), 0xFF44D9F1.toInt(), 0xFF52DBC9.toInt(),
+    0xFF78DD77.toInt(), 0xFF9FD75C.toInt(), 0xFFC1D02D.toInt(), 0xFFFABD00.toInt(),
+    0xFFFFB86E.toInt(),
 )
 
 internal val ThemeColorLabelRes: List<Int> = listOf(
+    R.string.ui_theme_color_hyper_blue,
     R.string.ui_theme_color_rose,
     R.string.ui_theme_color_blossom,
     R.string.ui_theme_color_lavender,
@@ -219,8 +217,6 @@ fun ThemeSettingsContent(
     )
     val languageOptionList = languageOptions()
 
-    val unifiedStyle = ThemeController.unifiedThemeStyleOrNull()
-
     val spec = SettingsPageSpec(
         sections = listOf(
             SettingsSectionSpec(
@@ -252,22 +248,6 @@ fun ThemeSettingsContent(
                             ModelChooserStyle.Compact -> stringResource(R.string.ui_settings_model_chooser_style_compact)
                         },
                         leadingIcon = SettingsRowLeadingIcon.Vector(Icons.Rounded.Tune),
-                    ),
-                ),
-            ),
-            SettingsSectionSpec(
-                layout = SettingsSectionLayout.GroupedCard,
-                rows = listOf(
-                    SettingsRowSpec.Navigation(
-                        id = THEME_STYLE_ROW_ID,
-                        title = stringResource(R.string.ui_settings_theme_style_title),
-                        currentState = when (unifiedStyle) {
-                            ThemeStyle.LiquidGlass -> stringResource(R.string.ui_theme_style_liquid)
-                            ThemeStyle.Material3 -> stringResource(R.string.ui_theme_style_md3)
-                            ThemeStyle.Material3Expressive -> stringResource(R.string.ui_theme_style_md3e)
-                            null -> stringResource(R.string.ui_theme_style_custom)
-                        },
-                        leadingIcon = SettingsRowLeadingIcon.Vector(Icons.Rounded.BrightnessAuto),
                     ),
                 ),
             ),
@@ -328,7 +308,6 @@ fun ThemeSettingsContent(
             when (action) {
                 is SettingsRowAction.Navigate -> {
                     when (action.id) {
-                        THEME_STYLE_ROW_ID -> onPush(ThemeStylesPage)
                         LANGUAGE_ROW_ID -> viewModel.sendIntent(ThemeSettingsIntent.OpenLanguageDialog)
                         MARKDOWN_SCALE_ROW_ID -> onPush(MarkdownScalePage)
                         MODEL_CHOOSER_STYLE_ROW_ID -> viewModel.sendIntent(ThemeSettingsIntent.OpenModelChooserStyleDialog)

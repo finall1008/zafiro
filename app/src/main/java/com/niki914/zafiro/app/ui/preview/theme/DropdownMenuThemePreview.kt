@@ -26,7 +26,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.BaseTheme
-import com.niki914.uikit.base.ThemeStyle
 import com.niki914.uikit.menu.ZafiroDropdownMenu
 import com.niki914.uikit.menu.ZafiroMenuAlignment
 import com.niki914.uikit.menu.ZafiroMenuItem
@@ -104,52 +103,33 @@ private fun DropdownMenuPreviewContent(label: String) {
 }
 
 @Preview(
-    name = "1. Liquid Glass - Dropdown Menu",
+    name = "1. HyperOS Light - Dropdown Menu",
     showBackground = true,
     widthDp = 412,
     heightDp = 380,
 )
 @Composable
-fun DropdownMenuLiquidPreview() {
+fun DropdownMenuHyperLightPreview() {
     BaseTheme(
         darkTheme = false,
         dynamicColor = false,
-        themeStyle = ThemeStyle.LiquidGlass,
     ) {
-        DropdownMenuPreviewContent("Liquid Glass 模式：毛玻璃与变形动画")
+        DropdownMenuPreviewContent("HyperOS 浅色模式：毛玻璃锚定菜单")
     }
 }
 
 @Preview(
-    name = "2. Material 3 - Dropdown Menu",
+    name = "2. HyperOS Dark - Dropdown Menu",
     showBackground = true,
     widthDp = 412,
     heightDp = 380,
 )
 @Composable
-fun DropdownMenuMaterialPreview() {
+fun DropdownMenuHyperDarkPreview() {
     BaseTheme(
-        darkTheme = false,
+        darkTheme = true,
         dynamicColor = false,
-        themeStyle = ThemeStyle.Material3,
     ) {
-        DropdownMenuPreviewContent("Material 3 模式：标准实体卡片与统一按压反馈")
-    }
-}
-
-@Preview(
-    name = "3. Material 3 Expressive - Dropdown Menu",
-    showBackground = true,
-    widthDp = 412,
-    heightDp = 380,
-)
-@Composable
-fun DropdownMenuExpressivePreview() {
-    BaseTheme(
-        darkTheme = false,
-        dynamicColor = false,
-        themeStyle = ThemeStyle.Material3Expressive,
-    ) {
-        DropdownMenuPreviewContent("Material 3 Expressive 模式：大圆角与激活胶囊药丸")
+        DropdownMenuPreviewContent("HyperOS 深色模式：毛玻璃锚定菜单")
     }
 }

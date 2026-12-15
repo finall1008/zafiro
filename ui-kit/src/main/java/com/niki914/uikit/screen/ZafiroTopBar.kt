@@ -4,8 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
-import com.kyant.backdrop.Backdrop
+import com.aritxonly.teak.common.material.LocalTeakBackdrop
 import com.niki914.uikit.screen.internal.ZafiroTopBarLayout
+import top.yukonga.miuix.kmp.blur.Backdrop
 
 @Composable
 fun ZafiroTopBar(
@@ -20,7 +21,7 @@ fun ZafiroTopBar(
     showLeftButton: Boolean = true,
     showRightButton: Boolean = true,
     actionsEnabled: Boolean = true,
-    backdrop: Backdrop? = null,
+    backdrop: Backdrop? = LocalTeakBackdrop.current,
     titleHorizontalPadding: Dp = ZafiroTopBarDefaults.TitleHorizontalPadding,
     onLeftClick: (() -> Unit)? = null,
     onRightClick: (() -> Unit)? = null,

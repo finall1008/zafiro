@@ -19,12 +19,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.niki914.uikit.base.ThemeStyle
-import com.niki914.uikit.base.UiStylePart
-import com.niki914.uikit.base.resolvedUiStyle
 import com.niki914.uikit.infra.component.SettingsGroupCard
 import com.niki914.uikit.infra.component.SettingsItemDivider
 import com.niki914.uikit.infra.component.SettingsListPageContent
+import com.niki914.uikit.infra.component.SettingsSectionTitle
 import com.niki914.uikit.infra.component.settings.item.SettingCardItem
 import com.niki914.uikit.infra.component.settings.item.SettingExpandableSlot
 import com.niki914.uikit.infra.component.settings.item.SettingLeadingSlot
@@ -89,56 +87,19 @@ private fun SettingsSectionContent(
 
     when (section.layout) {
         SettingsSectionLayout.GroupedCard -> {
-            val isConnectedCard = resolvedUiStyle(UiStylePart.Settings) != ThemeStyle.LiquidGlass
-
-            if (isConnectedCard) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    if (!section.title.isNullOrBlank()) {
-                        Text(
-                            text = section.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                            modifier = Modifier.padding(
-                                start = SettingsTokens.ContentPaddingStart,
-                                end = SettingsTokens.ContentPaddingEnd,
-                            ),
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        section.rows.forEachIndexed { index, row ->
-                            val itemShape = resolveConnectedShape(index, section.rows.size)
-                            SettingsRowItem(
-                                row = row,
-                                isCardList = true,
-                                shape = itemShape,
-                                index = index,
-                                groupKey = sectionGroupKey,
-                                expandedSliderId = expandedSliderId,
-                                onExpandedSliderChange = onExpandedSliderChange,
-                                onAction = onAction,
-                            )
-                        }
-                    }
-                }
-            } else {
-                SettingsGroupCard(title = section.title) {
-                    section.rows.forEachIndexed { index, row ->
-                        SettingsRowItem(
-                            row = row,
-                            isCardList = false,
-                            index = index,
-                            groupKey = sectionGroupKey,
-                            expandedSliderId = expandedSliderId,
-                            onExpandedSliderChange = onExpandedSliderChange,
-                            onAction = onAction,
-                        )
-                        if (index != section.rows.lastIndex) {
-                            SettingsItemDivider()
-                        }
+            SettingsGroupCard(title = section.title) {
+                section.rows.forEachIndexed { index, row ->
+                    SettingsRowItem(
+                        row = row,
+                        isCardList = false,
+                        index = index,
+                        groupKey = sectionGroupKey,
+                        expandedSliderId = expandedSliderId,
+                        onExpandedSliderChange = onExpandedSliderChange,
+                        onAction = onAction,
+                    )
+                    if (index != section.rows.lastIndex) {
+                        SettingsItemDivider()
                     }
                 }
             }
@@ -149,17 +110,12 @@ private fun SettingsSectionContent(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (!section.title.isNullOrBlank()) {
-                    Text(
-                        text = section.title,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    SettingsSectionTitle(title = section.title)
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(SettingsTokens.SectionSpacing),
                 ) {
                     section.rows.forEachIndexed { index, row ->
                         SettingsRowItem(
@@ -279,6 +235,7 @@ private fun SettingsRowItem(
                 isStandaloneCard = isCardList,
                 shape = cardShape,
                 enabled = row.enabled,
+                titleColor = if (row.enabled) MaterialTheme.colorScheme.error else null,
                 onClick = { onAction(SettingsRowAction.Click(row.id)) },
             )
         }

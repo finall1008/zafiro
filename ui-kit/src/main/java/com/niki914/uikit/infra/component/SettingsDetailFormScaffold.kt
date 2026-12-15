@@ -36,13 +36,13 @@ import androidx.compose.ui.unit.dp
 import com.niki914.uikit.base.LocalAppDarkTheme
 import com.niki914.uikit.button.ZafiroButton
 import com.niki914.uikit.button.ZafiroTonalButton
-import com.niki914.uikit.infra.ReportTitleBarCollapsed
-import com.niki914.uikit.infra.liquidScreenActionButtonBottomPadding
-import com.niki914.uikit.infra.liquidScreenBottomPadding
-import com.niki914.uikit.infra.liquidScreenTopPadding
+import com.niki914.uikit.screen.ReportTitleBarCollapsed
+import com.niki914.uikit.screen.zafiroActionButtonBottomPadding
+import com.niki914.uikit.screen.zafiroScreenBottomPadding
+import com.niki914.uikit.screen.zafiroScreenTopPadding
 import com.niki914.uikit.scroll.ZafiroScrollableContainer
-import com.niki914.uikit.infra.scrollbar.rememberLiquidOverscrollController
-import com.niki914.uikit.infra.scrollbar.rememberScrollStateAdapter
+import com.niki914.uikit.scroll.rememberZafiroOverscrollController
+import com.niki914.uikit.scroll.rememberZafiroScrollStateAdapter
 
 private val SettingsFormAvoidanceMargin = 12.dp
 
@@ -73,7 +73,7 @@ fun SettingsDetailFormScaffold(
 ) {
     val scrollState =
         rememberSaveable(saver = ScrollState.Saver, init = { ScrollState(initial = 0) })
-    val overscrollController = rememberLiquidOverscrollController()
+    val overscrollController = rememberZafiroOverscrollController()
     // WHY: BasicTextField internal scrolling bubbles consumed deltas to nestedScroll; override with scaffold scroll + overscroll.
     ReportTitleBarCollapsed {
         scrollState.value > 0 ||
@@ -124,9 +124,9 @@ fun SettingsDetailFormScaffold(
         }
     }
 
-    val resolvedContentBottomPadding = contentBottomPadding ?: liquidScreenBottomPadding()
+    val resolvedContentBottomPadding = contentBottomPadding ?: zafiroScreenBottomPadding()
     val resolvedActionButtonBottomPadding =
-        actionButtonBottomPadding ?: liquidScreenActionButtonBottomPadding()
+        actionButtonBottomPadding ?: zafiroActionButtonBottomPadding()
     val contentModifier = if (onBackgroundTap != null) {
         Modifier.pointerInput(onBackgroundTap) {
             detectTapGestures(onTap = { onBackgroundTap() })
@@ -135,7 +135,7 @@ fun SettingsDetailFormScaffold(
         Modifier
     }
 
-    val scrollbarState = rememberScrollStateAdapter(scrollState, overscrollController)
+    val scrollbarState = rememberZafiroScrollStateAdapter(scrollState, overscrollController)
     val bottomReservedForScrollbar = resolvedActionButtonBottomPadding +
             SettingsDetailPageDefaults.ActionButtonReservedHeight +
             SettingsDetailPageDefaults.RootVerticalSpacing
@@ -147,7 +147,7 @@ fun SettingsDetailFormScaffold(
         ZafiroScrollableContainer(
             state = scrollbarState,
             overscrollController = overscrollController,
-            topClearance = liquidScreenTopPadding(SettingsDetailPageDefaults.VerticalPadding),
+            topClearance = zafiroScreenTopPadding(SettingsDetailPageDefaults.VerticalPadding),
             bottomClearance = bottomReservedForScrollbar,
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -161,7 +161,7 @@ fun SettingsDetailFormScaffold(
                         horizontal = SettingsDetailPageDefaults.HorizontalPadding,
                     )
                     .padding(
-                        top = liquidScreenTopPadding(
+                        top = zafiroScreenTopPadding(
                             SettingsDetailPageDefaults.VerticalPadding
                         ),
                         // WHY: bottom padding must reserve at least the pinned action button height so the last card is not covered.
