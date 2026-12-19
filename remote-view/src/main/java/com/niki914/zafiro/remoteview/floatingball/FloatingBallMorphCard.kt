@@ -385,7 +385,6 @@ private fun FloatingBallPreviewSlot(
                         is ApprovalRequest.ToolExecution -> req.matchedPattern.takeIf { it.isNotBlank() }
                             ?: req.toolName
 
-                        is ApprovalRequest.ScreenControlConsent -> stringResource(R.string.screen_control_consent_title)
                         is ApprovalRequest.AppPatchConsent -> stringResource(R.string.app_patch_consent_title)
                         null -> ""
                     }

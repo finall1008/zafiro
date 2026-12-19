@@ -10,7 +10,6 @@ import com.niki914.zafiro.app.screen.RecentVirtualDisplayAppsStore
 import com.niki914.zafiro.app.screen.VirtualDisplayAppItem
 import com.niki914.zafiro.app.screen.loadVirtualDisplayAppItems
 import com.niki914.zafiro.app.screen.resolveRecentAppItems
-import com.niki914.zafiro.repo.XRepo
 import com.niki914.zafiro.service.findService
 import kotlinx.coroutines.launch
 
@@ -89,8 +88,6 @@ internal class VirtualDisplayViewModel :
         }
         updateState { copy(creatingPackageName = packageName) }
         try {
-            // WHY: manual virtual display launch counts as explicit phone-use consent.
-            XRepo.setPhoneUseConsentGranted(true)
             when (val result = screens.open(OpenKind.VirtualDisplay, ownerConversationId = conversationId)) {
                 is OpenResult.Opened -> {
                     screens.launchApp(result.info.id, packageName)

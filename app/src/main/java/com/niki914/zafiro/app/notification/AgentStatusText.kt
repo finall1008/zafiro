@@ -57,9 +57,6 @@ object AgentStatusText {
                         ?.let { context.getString(R.string.agent_resident_body_matched_pattern, it) },
                 ).joinToString(" · ")
 
-                is ApprovalRequest.ScreenControlConsent ->
-                    context.getString(R.string.screen_control_consent_title)
-
                 is ApprovalRequest.AppPatchConsent ->
                     context.getString(R.string.app_patch_consent_title)
             }

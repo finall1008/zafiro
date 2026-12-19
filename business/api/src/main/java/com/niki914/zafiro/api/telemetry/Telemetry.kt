@@ -74,7 +74,6 @@ sealed interface CustomKeyDef {
     data object TakeoverRulesN : CustomKeyDef { override val wireName = "takeover_rules_n" }
     data object QuickPromptsN : CustomKeyDef { override val wireName = "quick_prompts_n" }
     data object TextActionsN : CustomKeyDef { override val wireName = "text_actions_n" }
-    data object PhoneUseConsent : CustomKeyDef { override val wireName = "phone_use_consent" }
     data object AccessibilityOn : CustomKeyDef { override val wireName = "accessibility_on" }
     data object ShizukuReady : CustomKeyDef { override val wireName = "shizuku_ready" }
     data object RootReady : CustomKeyDef { override val wireName = "root_ready" }

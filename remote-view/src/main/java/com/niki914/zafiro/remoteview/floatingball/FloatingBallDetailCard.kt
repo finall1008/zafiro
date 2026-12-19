@@ -316,16 +316,6 @@ fun FloatingBallDetailCardContent(
                 )
             }
 
-            is ApprovalRequest.ScreenControlConsent -> {
-                ConsentApprovalBlock(
-                    titleRes = R.string.screen_control_consent_title,
-                    bodyRes = R.string.screen_control_consent_body,
-                    agreeRes = R.string.screen_control_consent_agree,
-                    onAllow = onAllow,
-                    onDeny = onDeny,
-                )
-            }
-
             is ApprovalRequest.AppPatchConsent -> {
                 ConsentApprovalBlock(
                     titleRes = R.string.app_patch_consent_title,

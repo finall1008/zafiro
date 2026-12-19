@@ -41,7 +41,7 @@ class LiveNotificationBuilderTest {
             AgentState.Thinking(text = "想一想"),
             AgentState.Generating(text = null),
             AgentState.ToolRunning(toolName = "shell", label = "shell", argumentsJson = null),
-            AgentState.WaitingApproval(ApprovalRequest.ScreenControlConsent),
+            AgentState.WaitingApproval(ApprovalRequest.AppPatchConsent),
             AgentState.Stopping,
         ).forEach { status ->
             val n = build(status)

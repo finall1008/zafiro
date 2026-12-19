@@ -12,8 +12,6 @@ const val DEFAULT_COMPACTION_THRESHOLD_PERCENT: Int = 70
 internal data class AppStateSettings(
     @SerialName("onboarding_completed")
     val onboardingCompleted: Boolean = false,
-    @SerialName("phone_use_consent_granted")
-    val phoneUseConsentGranted: Boolean = false,
     @SerialName("app_patch_consent_granted")
     val appPatchConsentGranted: Boolean = false,
     @SerialName("last_opened_conversation_id")

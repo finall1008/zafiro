@@ -120,8 +120,8 @@ object AppScreens : Screens {
                 return OpenResult.Opened(existing.info())
             }
         }
-        // WHY: permission approval and accessibility binding can suspend; keep outside gate mutex so conversation switches are not blocked.
-        access.prepare(PhoneScreenAccess.Need.VirtualDisplay)?.let { denied ->
+        // WHY: accessibility binding can suspend; keep outside gate mutex so conversation switches are not blocked.
+        access.prepare()?.let { denied ->
             return OpenResult.Rejected(denied.code)
         }
         return gate.withLock { openVirtualLocked(key, orientation) }
@@ -202,7 +202,6 @@ object AppScreens : Screens {
         val screenId = conversationScreens[key] ?: return false
         if (!virtualScreens.containsKey(screenId)) return false
         cardScope.launch {
-            if (!permissionGranted(Permission.OVERLAY)) return@launch
             gate.withLock {
                 if (bindingKey(foregroundConversationId) != key) return@withLock
                 if (conversationScreens[key] != screenId) return@withLock
@@ -306,6 +305,7 @@ object AppScreens : Screens {
     }
 
     private suspend fun bindOverlay(screen: VirtualDisplayScreen) {
+        if (!permissionGranted(Permission.OVERLAY)) return
         activeOverlayScreenId = screen.id
         screen.setPaused(false)
         val binding = OverlayBinding(

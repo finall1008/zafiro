@@ -14,11 +14,6 @@ interface XSettings {
     val stopRoundOnCommandDeny: StateFlow<Boolean>
         get() = MutableStateFlow(true)
 
-    val phoneUseConsentGranted: StateFlow<Boolean>
-        get() = MutableStateFlow(false)
-
-    suspend fun setPhoneUseConsentGranted(granted: Boolean) {}
-
     val appPatchConsentGranted: StateFlow<Boolean>
         get() = MutableStateFlow(false)
 

@@ -79,30 +79,27 @@ internal class VirtualDisplayScreen(
     }
 
     override suspend fun snapshot(): ScreenSnapshot {
-        access.prepare(PhoneScreenAccess.Need.Control)?.let { denied ->
+        access.prepare()?.let { denied ->
             throw ScreenTreeUnavailable(denied.message)
         }
         return super.snapshot()
     }
 
     override suspend fun image(): ImageFrame {
-        access.prepare(PhoneScreenAccess.Need.Capture)?.let { denied ->
+        access.prepare()?.let { denied ->
             throw ScreenImageUnavailable(denied.code, denied.message)
         }
         return super.image()
     }
 
     override suspend fun act(action: ScreenAction): ActResult {
-        access.prepare(PhoneScreenAccess.Need.Control)?.let { denied ->
+        access.prepare()?.let { denied ->
             return ActResult.Failed(denied.code, null)
         }
         return super.act(action)
     }
 
     override suspend fun show(target: ShowTarget): ShowResult {
-        access.prepare(PhoneScreenAccess.Need.OpenApp)?.let { denied ->
-            return ShowResult.Failed(denied.code)
-        }
         return when (target) {
             is ShowTarget.PackageName -> launch(target.packageName)
             is ShowTarget.Uri -> ShowResult.Unsupported("uri")
@@ -208,10 +205,9 @@ internal fun virtualDisplaySize(
 private const val LANDSCAPE_SMALLEST_WIDTH_DP = 720
 private const val MIN_DPI = 120
 
-internal suspend fun permissionGranted(permission: Permission): Boolean {
+internal fun permissionGranted(permission: Permission): Boolean {
     val manager = requireService<PermissionManager>()
-    if (manager.status(permission) == PermissionState.GRANTED) return true
-    return manager.request(permission).finalState == PermissionState.GRANTED
+    return manager.status(permission) == PermissionState.GRANTED
 }
 
 internal fun applicationContext(): Context = requireService<ApplicationService>().getApplication()

@@ -10,7 +10,5 @@ sealed interface ApprovalRequest {
         val matchedPattern: String,
     ) : ApprovalRequest
 
-    data object ScreenControlConsent : ApprovalRequest
-
     data object AppPatchConsent : ApprovalRequest
 }

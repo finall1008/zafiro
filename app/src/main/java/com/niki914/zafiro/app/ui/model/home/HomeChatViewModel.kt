@@ -158,11 +158,6 @@ class HomeChatViewModel internal constructor(
             is HomeChatIntent.ForkAt -> forkAt(intent.turnId)
             is HomeChatIntent.RewindAt -> rewindAt(intent.turnId)
             is HomeChatIntent.ResolveApproval -> {
-                if (intent.decision == ApprovalDecision.Allow &&
-                    uiStateFlow.value.pendingApproval is ApprovalRequest.ScreenControlConsent
-                ) {
-                    viewModelScope.launch { XRepo.setPhoneUseConsentGranted(true) }
-                }
                 approvalApprover.settle(intent.decision)
             }
             HomeChatIntent.OpenConfigMenu -> {

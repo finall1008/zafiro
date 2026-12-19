@@ -528,17 +528,6 @@ fun HomePageContent(
             )
         }
 
-        is ApprovalRequest.ScreenControlConsent -> {
-            ConsentDialog(
-                onAgree = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow)) },
-                onDeny = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Deny)) },
-                titleRes = R.string.screen_control_consent_title,
-                bodyRes = R.string.screen_control_consent_body,
-                agreeRes = R.string.screen_control_consent_agree,
-                denyRes = R.string.screen_control_consent_deny,
-            )
-        }
-
         is ApprovalRequest.AppPatchConsent -> {
             ConsentDialog(
                 onAgree = { viewModel.sendIntent(HomeChatIntent.ResolveApproval(ApprovalDecision.Allow)) },

@@ -326,10 +326,6 @@
     <string name="tool_permission_matched_rule">Matched rule "%1$s": %2$s</string>
     <string name="tool_permission_allow">Allow once</string>
     <string name="tool_permission_deny">Deny</string>
-    <string name="screen_control_consent_title">Screen control permission request</string>
-    <string name="screen_control_consent_body">Zafiro needs these permissions to control the screen:\n1. Accessibility service: read the UI and perform taps\n2. Display over other apps: show the pointer indicator\n\nA system prompt or a Settings page may appear next.</string>
-    <string name="screen_control_consent_agree">Agree</string>
-    <string name="screen_control_consent_deny">Deny</string>
     <string name="app_patch_consent_title">High-risk consent: dynamic hooks</string>
     <string name="app_patch_consent_body">At your request, the agent will write code and inject dynamic hooks into any app, including system apps and Zafiro itself.\n\nA bad hook may leave your phone unable to boot, stuck in a reboot loop, or cause data loss. Use at your own risk. We are not responsible for a bricked device. Back up important data first.\n\nHooks only take effect after the target app is enabled in the LSPosed scope of Zafiro. If something goes wrong, use LSPosed safe mode to recover.</string>
     <string name="app_patch_consent_agree">Agree</string>

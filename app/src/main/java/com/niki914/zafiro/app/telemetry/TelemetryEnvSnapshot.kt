@@ -76,9 +76,6 @@ internal object TelemetryEnvSnapshot {
             runCatchingCancellable { XRepo.textActions.list().size }.getOrDefault(0)
         )
 
-        result[CustomKeyDef.PhoneUseConsent.wireName] = CustomValue.Bool(
-            runCatchingCancellable { XRepo.phoneUseConsentGranted() }.getOrDefault(false)
-        )
         result[CustomKeyDef.AccessibilityOn.wireName] = CustomValue.Bool(
             runCatchingCancellable {
                 permissionManager.status(Permission.ACCESSIBILITY) == PermissionState.GRANTED

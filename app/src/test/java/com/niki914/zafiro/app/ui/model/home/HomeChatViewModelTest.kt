@@ -489,10 +489,10 @@ class HomeChatViewModelTest {
         val fixture = fixture()
         val approver = requireNotNull(fixture.agent.registeredApprover)
 
-        val decision = async { approver.decide(ApprovalRequest.ScreenControlConsent) }
+        val decision = async { approver.decide(ApprovalRequest.AppPatchConsent) }
         advanceUntilIdle()
         assertEquals(
-            ApprovalRequest.ScreenControlConsent,
+            ApprovalRequest.AppPatchConsent,
             fixture.vm.uiStateFlow.value.pendingApproval
         )
 

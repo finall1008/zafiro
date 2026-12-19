@@ -104,17 +104,6 @@ class AgentStatusTextTest {
     }
 
     @Test
-    fun screenControlConsentUsesTitle() {
-        assertEquals(
-            context.getString(R.string.screen_control_consent_title),
-            AgentStatusText.resolveBody(
-                AgentState.WaitingApproval(ApprovalRequest.ScreenControlConsent),
-                context,
-            ),
-        )
-    }
-
-    @Test
     fun toolRunningUsesRunningTextFromFloatingBall() {
         assertEquals(
             context.getString(

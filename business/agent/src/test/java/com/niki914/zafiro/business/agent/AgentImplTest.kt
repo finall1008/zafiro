@@ -327,7 +327,7 @@ class AgentImplTest {
     fun screenConsentDenyLeavesRoundRunningWhenSwitchOn() = runBlocking {
         val hung = openHungRound(
             stopOnDeny = true,
-            request = ApprovalRequest.ScreenControlConsent,
+            request = ApprovalRequest.AppPatchConsent,
             approverDecisions = listOf(ApprovalDecision.Deny),
         )
         try {

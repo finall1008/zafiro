@@ -207,7 +207,7 @@ class AppPatchServiceImpl(
         )
     }
 
-    // WHY: mirrors PhoneScreenAccess.ensureConsent — first suite creation asks once, granting persists so later creations skip the ask, denying creates nothing.
+    // WHY: first suite creation asks once, granting persists so later creations skip the ask, denying creates nothing.
     private suspend fun ensureConsent(): PatchOpResult.Failure? {
         if (settings?.appPatchConsentGranted?.value == true) return null
         if (askConsent() != ApprovalDecision.Allow) {
