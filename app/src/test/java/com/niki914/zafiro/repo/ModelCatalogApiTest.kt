@@ -3,6 +3,7 @@ package com.niki914.zafiro.repo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+// 保护：模型目录解析对各家 /models 字段形态的识别；去掉嵌套 limit 解析会让 opencode 的 token 限额丢失并回退到错误来源。
 class ModelCatalogApiTest {
 
     @Test
@@ -33,6 +34,19 @@ class ModelCatalogApiTest {
         assertEquals(
             CloudModelFacts(windowTokens = 1_048_576L, maxOutputTokens = 393_216L),
             facts["deepseek-chat"],
+        )
+    }
+
+    @Test
+    fun `parseCatalogFacts probes nested opencode limit`() {
+        val body = """
+            {"data":[{"id":"deepseek-v4.1-flash","object":"model",
+              "limit":{"context":1000000,"output":384000}}]}
+        """.trimIndent()
+        val facts = ModelCatalogApi.parseCatalogFacts(body)
+        assertEquals(
+            CloudModelFacts(windowTokens = 1_000_000L, maxOutputTokens = 384_000L),
+            facts["deepseek-v4.1-flash"],
         )
     }
 

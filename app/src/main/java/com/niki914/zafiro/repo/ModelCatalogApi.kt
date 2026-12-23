@@ -104,7 +104,7 @@ internal object ModelCatalogApi {
 
     internal fun parseModelIds(body: String): List<String> = parseCatalog(body).ids
 
-    // WHY: field probe order is context_window -> context_length -> max_input_tokens -> top_provider; entries missing both limits are omitted.
+    // WHY: field probe order is context_window -> context_length -> max_input_tokens -> top_provider -> limit; entries missing both limits are omitted.
     internal fun parseCatalogFacts(body: String): Map<String, CloudModelFacts> {
         return runCatching {
             json.parseToJsonElement(body)
@@ -122,14 +122,18 @@ internal object ModelCatalogApi {
     }
 
     internal fun factsOf(entry: JsonObject): CloudModelFacts? {
+        // WHY: opencode's /models nests limits under limit: {context, output}; absent here, users fall back to OpenRouter context and lose the upstream output cap.
+        val limit = entry["limit"] as? JsonObject
         val window = entry.positiveLong("context_window")
             ?: entry.positiveLong("context_length")
             ?: entry.positiveLong("max_input_tokens")
             ?: (entry["top_provider"] as? JsonObject)?.positiveLong("context_length")
+            ?: limit?.positiveLong("context")
         val maxOutput = entry.positiveLong("max_output_tokens")
             ?: entry.positiveLong("max_completion_tokens")
             ?: entry.positiveLong("max_tokens")
             ?: (entry["top_provider"] as? JsonObject)?.positiveLong("max_completion_tokens")
+            ?: limit?.positiveLong("output")
         if (window == null && maxOutput == null) return null
         return CloudModelFacts(windowTokens = window, maxOutputTokens = maxOutput)
     }
