@@ -58,6 +58,7 @@ internal class OkiaSessionAssembler(
     private val ensureImageSaver: suspend () -> ImageSaver?,
     private val conversationIdProvider: () -> String? = { null },
     private val onBeforeStop: suspend () -> Unit = {},
+    private val extraHooksProvider: () -> List<Hooks> = { emptyList() },
 ) {
     internal companion object {
         const val LOG_TAG = "niki914_zafiro_OkiaSessionAssembler"
@@ -219,6 +220,7 @@ internal class OkiaSessionAssembler(
             hooks += compactPruningHook
             hooks += envContextInjectionHook
             hooks += maskingHook
+            hooks += extraHooksProvider()
             idleTimeoutSeconds = config.idleTimeoutSeconds ?: AgentSessionEngine.NO_IDLE_TIMEOUT_SECONDS
             readTimeoutSeconds = AgentSessionEngine.NO_READ_TIMEOUT_SECONDS
             retryPolicy = RetryPolicy(maxAttempts = config.retryMaxAttempts)

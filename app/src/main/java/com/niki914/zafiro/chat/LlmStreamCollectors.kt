@@ -158,11 +158,10 @@ private class FullTextProjector(
                 listOf(LlmTextFrame(renderSegments(), isFirst = false, isFinal = false))
             }
 
+            is LlmStreamEvent.SteeringCommitted -> emptyList()
+
             is LlmStreamEvent.Completed ->
                 listOf(LlmTextFrame(renderSegments(), isFirst = false, isFinal = true))
-
-            // 宿主不插话，回合内不会出现
-            LlmStreamEvent.SteeringInjected -> emptyList()
         }
     }
 
@@ -274,11 +273,10 @@ private class ChunkTextProjector(
                 listOf(LlmTextFrame(fullText.toString(), isFirst = false, isFinal = false))
             }
 
+            is LlmStreamEvent.SteeringCommitted -> emptyList()
+
             is LlmStreamEvent.Completed ->
                 listOf(LlmTextFrame(fullText.toString(), isFirst = false, isFinal = true))
-
-            // 宿主不插话，回合内不会出现
-            LlmStreamEvent.SteeringInjected -> emptyList()
         }
     }
 

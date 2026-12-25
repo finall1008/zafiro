@@ -141,10 +141,15 @@ internal object ConversationReducer {
             is LlmStreamEvent.Retrying ->
                 state.withTurn(turnIndex, turn.replaceRetrying(turnIndex, event))
 
-            LlmStreamEvent.Completed -> state
+            is LlmStreamEvent.SteeringCommitted ->
+                startTurn(
+                    conversation = state.conversation,
+                    userText = event.message.text,
+                    images = event.message.images,
+                    files = event.message.files,
+                )
 
-            // WHY: steered turn creation is handled by AgentImpl with the original queued user input.
-            LlmStreamEvent.SteeringInjected -> state
+            LlmStreamEvent.Completed -> state
         }
     }
 

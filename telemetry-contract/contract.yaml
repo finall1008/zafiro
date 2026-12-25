@@ -195,6 +195,9 @@ custom_keys:
   - name: text_actions_n
     target: envelope
     type: int
+  - name: phone_use_consent
+    target: envelope
+    type: bool
   - name: accessibility_on
     target: envelope
     type: bool

@@ -4,7 +4,6 @@ import com.niki914.zafiro.api.model.Attachment
 import com.niki914.zafiro.api.model.Conversation
 import com.niki914.zafiro.api.model.DraftImage
 import com.niki914.zafiro.api.model.FileRef
-import com.niki914.zafiro.api.model.QueuedInput
 import com.niki914.zafiro.api.model.ToolInvocation
 import com.niki914.zafiro.api.model.ToolOutcome
 import com.niki914.zafiro.api.model.TurnBlock
@@ -33,9 +32,6 @@ internal fun DraftImage.toHomeImage(): HomeChatImage? = when (this) {
 
 internal fun Attachment.toHomeImage(): HomeChatImage =
     HomeChatImage(id = path.hashCode().toString(), path = path)
-
-internal fun QueuedInput.toHomeQueuedInput(): HomeQueuedInput =
-    HomeQueuedInput(text = text.trim(), attachmentCount = images.size + files.size)
 
 internal fun FileRef.toHomeFile(): HomeChatFile =
     HomeChatFile(id = path.hashCode().toString(), path = path)

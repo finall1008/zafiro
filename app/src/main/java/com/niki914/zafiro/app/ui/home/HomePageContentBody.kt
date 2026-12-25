@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,6 +56,7 @@ import com.niki914.zafiro.app.conversation.TurnBranchState
 import com.niki914.zafiro.app.ui.chat.composable.attachment.HomeChatAttachmentRow
 import com.niki914.zafiro.app.ui.chat.composable.bubble.UserBubblePosition
 import com.niki914.zafiro.app.ui.chat.composable.spacing.ContinuousUserBubbleSpacing
+import com.niki914.zafiro.app.ui.chat.composable.spacing.TurnSeparatorGap
 import com.niki914.zafiro.app.ui.chat.composable.spacing.TurnSeparatorSpacing
 import com.niki914.zafiro.app.ui.chat.composable.turn.HomeChatTurnItem
 import com.niki914.zafiro.app.ui.chat.helper.userBubblePosition
@@ -66,7 +68,7 @@ import com.niki914.zafiro.app.ui.home.composer.attach.GrantingTakePicture
 import com.niki914.zafiro.app.ui.home.composer.attach.HomeAttachmentSheet
 import com.niki914.zafiro.app.ui.home.composer.attach.createCameraTarget
 import com.niki914.zafiro.app.ui.home.composer.attach.isImportableImage
-import com.niki914.zafiro.app.ui.home.composer.queued.HomeQueuedInputs
+import com.niki914.zafiro.app.ui.home.composer.send.ComposerSendButtonMode
 import com.niki914.zafiro.app.ui.home.composer.suggestion.HomeComposerSuggestionOverlay
 import com.niki914.zafiro.app.ui.home.composer.suggestion.SlashFuzzyMatcher
 import com.niki914.zafiro.app.ui.home.composer.suggestion.SlashSuggestion
@@ -126,6 +128,8 @@ internal fun HomePageContentBody(
     virtualDisplayState: HomeVirtualDisplayUiState? = null,
     onOpenVirtualDisplay: () -> Unit = {},
     onTerminateVirtualDisplay: () -> Unit = {},
+    onUndoSteering: () -> Unit = {},
+    onDismissSteering: () -> Unit = {},
 ) {
     val restingBottomClearance = composerGap * 2 + composerHeight.value
     val bottomClearance = composerBottomPadding + composerHeight.value + composerGap
@@ -206,6 +210,9 @@ internal fun HomePageContentBody(
         val bottomAnchorHeight = 1.dp
         val availableChatHeight = (maxHeight - topPadding - bottomClearance).coerceAtLeast(0.dp)
         val userMessageMaxHeight = if (maxHeight > 0.dp) maxHeight * 0.35f else Dp.Unspecified
+        val turnContentHeightsPx = remember(uiState.currentConversationId) {
+            mutableStateMapOf<Long, Int>()
+        }
         ZafiroLocalBackdropContainer(
             modifier = Modifier.fillMaxSize(),
         ) { contentBackdropModifier ->
@@ -259,11 +266,24 @@ internal fun HomePageContentBody(
                                 val tailIndex = userGroupTailIndex(uiState.turns, index)
                                 val tailTurn = uiState.turns[tailIndex]
                                 val isLastTurn = index == uiState.turns.lastIndex
-                                val safeZoneMinHeight = if (isLastTurn) {
-                                    (availableChatHeight - bottomAnchorHeight).coerceAtLeast(0.dp)
-                                } else {
-                                    0.dp
+                                val fullSafeZone = (availableChatHeight - bottomAnchorHeight).coerceAtLeast(0.dp)
+                                val isPromotedSteeringTurn =
+                                    isLastTurn && turn.id == uiState.lastPromotedSteeringTurnId
+                                val safeZoneMinHeight = when {
+                                    !isLastTurn -> 0.dp
+                                    isPromotedSteeringTurn -> {
+                                        val prevTurnId = uiState.turns.getOrNull(index - 1)?.id
+                                        val prevHeightPx = prevTurnId?.let { turnContentHeightsPx[it] } ?: 0
+                                        if (prevHeightPx > 0) {
+                                            val prevHeightDp = with(density) { prevHeightPx.toDp() }
+                                            (fullSafeZone - prevHeightDp - TurnSeparatorGap).coerceAtLeast(0.dp)
+                                        } else {
+                                            0.dp
+                                        }
+                                    }
+                                    else -> fullSafeZone
                                 }
+                                val shouldMeasureContentHeight = index >= uiState.turns.lastIndex - 1
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     when {
                                         index == 0 -> {}
@@ -299,6 +319,15 @@ internal fun HomePageContentBody(
                                         onToggleAction = onToggleActionKey,
                                         safeZoneMinHeight = safeZoneMinHeight,
                                         userMessageMaxHeight = userMessageMaxHeight,
+                                        promotedFromSteering = isPromotedSteeringTurn,
+                                        onContentHeightChanged = if (shouldMeasureContentHeight) {
+                                            { heightPx -> turnContentHeightsPx[turn.id] = heightPx }
+                                        } else {
+                                            null
+                                        },
+                                        pendingSteering = if (isLastTurn) uiState.pendingSteering else null,
+                                        onUndoSteering = onUndoSteering,
+                                        onDismissSteering = onDismissSteering,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
@@ -316,30 +345,20 @@ internal fun HomePageContentBody(
             }
 
             val hasPendingAttachments = pendingImages.isNotEmpty() || pendingFiles.isNotEmpty()
-            if (uiState.queuedInputs.isNotEmpty() || hasPendingAttachments) {
-                Column(
+            if (hasPendingAttachments) {
+                HomeChatAttachmentRow(
+                    images = pendingImages,
+                    files = pendingFiles,
+                    cardSize = 60.dp,
+                    cornerRadius = 18.dp,
+                    onRemoveImage = onRemoveImage,
+                    onRemoveFile = onRemoveFile,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(start = 20.dp, end = 20.dp)
                         .fillMaxWidth()
                         .padding(bottom = composerBottomPadding + composerHeight.value + 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (uiState.queuedInputs.isNotEmpty()) {
-                        HomeQueuedInputs(inputs = uiState.queuedInputs)
-                    }
-                    if (hasPendingAttachments) {
-                        HomeChatAttachmentRow(
-                            images = pendingImages,
-                            files = pendingFiles,
-                            cardSize = 60.dp,
-                            cornerRadius = 18.dp,
-                            onRemoveImage = onRemoveImage,
-                            onRemoveFile = onRemoveFile,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+                )
             }
 
             HomeComposerSuggestionOverlay(
@@ -366,13 +385,18 @@ internal fun HomePageContentBody(
                 isComposerExpanded = isComposerTextExpanded,
             )
 
+            val sendButtonMode = when {
+                !uiState.isGenerating -> ComposerSendButtonMode.Send
+                uiState.input.isBlank() && pendingImages.isEmpty() && pendingFiles.isEmpty() ->
+                    ComposerSendButtonMode.Stop
+                else -> ComposerSendButtonMode.Steer
+            }
             ZafiroChatComposer(
                 value = uiState.input,
                 onValueChange = onInputChange,
                 onSendClick = onSendClick,
                 onStopClick = onStopClick,
-                isGenerating = uiState.isGenerating,
-                hasAttachments = pendingImages.isNotEmpty() || pendingFiles.isNotEmpty(),
+                sendButtonMode = sendButtonMode,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onFocusChanged { focusState ->

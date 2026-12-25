@@ -51,6 +51,7 @@ import com.niki914.uikit.infra.shape.G2CardShape
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.home.composer.attach.ComposerAttachButton
 import com.niki914.zafiro.app.ui.home.composer.send.ComposerSendButton
+import com.niki914.zafiro.app.ui.home.composer.send.ComposerSendButtonMode
 import com.niki914.zafiro.app.ui.home.composer.suggestion.SlashSuggestion
 import com.niki914.zafiro.app.ui.home.composer.suggestion.SlashTrigger
 import com.niki914.zafiro.app.ui.home.composer.suggestion.findSlashTrigger
@@ -65,10 +66,8 @@ fun ZafiroChatComposer(
     onValueChange: (String) -> Unit,
     onSendClick: () -> Unit,
     onStopClick: () -> Unit,
-    isGenerating: Boolean,
+    sendButtonMode: ComposerSendButtonMode = ComposerSendButtonMode.Send,
     modifier: Modifier = Modifier,
-    /** 输入框外的待发送附件；生成中有附件同样算有内容，按钮切成发送（插话）。 */
-    hasAttachments: Boolean = false,
     contextProgress: Float? = null,
     onAttachImageClick: () -> Unit = {},
     onSlashTriggerChange: (SlashTrigger?) -> Unit = {},
@@ -79,7 +78,6 @@ fun ZafiroChatComposer(
     topAmbientAnimating: Boolean = true,
     topContent: (@Composable () -> Unit)? = null,
 ) {
-    val showStop = isGenerating && value.isBlank() && !hasAttachments
     var expandedLatch by remember { mutableStateOf(false) }
     var compactWidth by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -208,7 +206,7 @@ fun ZafiroChatComposer(
                         ) {
                             ComposerAttachButton(onClick = onAttachImageClick)
                             ComposerSendButton(
-                                showStop = showStop,
+                                mode = sendButtonMode,
                                 contextProgress = contextProgress,
                                 onSendClick = onSendClick,
                                 onStopClick = onStopClick,
@@ -252,7 +250,7 @@ fun ZafiroChatComposer(
                             innerTextField()
                         }
                         ComposerSendButton(
-                            showStop = showStop,
+                            mode = sendButtonMode,
                             contextProgress = contextProgress,
                             onSendClick = onSendClick,
                             onStopClick = onStopClick,

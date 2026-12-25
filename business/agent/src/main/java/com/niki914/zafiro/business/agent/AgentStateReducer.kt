@@ -44,9 +44,7 @@ internal object AgentStateReducer {
             }
         }
         return when (event) {
-            // 插话开启新回合：与回合起点同样回到「已发起、模型尚未开口」
-            LlmStreamEvent.RoundStarted,
-            LlmStreamEvent.SteeringInjected -> {
+            LlmStreamEvent.RoundStarted -> {
                 current.copy(
                     status = AgentState.Generating(text = null),
                     segmentText = null,
@@ -96,6 +94,10 @@ internal object AgentStateReducer {
             is LlmStreamEvent.ToolSucceeded,
             is LlmStreamEvent.ToolFailed -> {
                 current
+            }
+
+            is LlmStreamEvent.SteeringCommitted -> {
+                startRound()
             }
 
             LlmStreamEvent.Completed -> {

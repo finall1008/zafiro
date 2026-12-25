@@ -97,12 +97,6 @@ data class HomeChatFile(
     val category: HomeChatFileCategory get() = HomeChatFileCategory.fromPath(path)
 }
 
-/** 排队中的插话（输入框上方的半透明气泡）。只读展示，不可编辑或撤回。 */
-data class HomeQueuedInput(
-    val text: String,
-    val attachmentCount: Int = 0,
-)
-
 sealed interface HomeVirtualDisplayStage {
     data object AppPicker : HomeVirtualDisplayStage
     data class Launching(val packageName: String, val appName: String) : HomeVirtualDisplayStage
@@ -114,13 +108,17 @@ data class HomeVirtualDisplayUiState(
     val isOverlayExpanded: Boolean = false,
 )
 
+data class HomePendingSteering(
+    val text: String = "",
+    val images: List<HomeChatImage> = emptyList(),
+    val files: List<HomeChatFile> = emptyList(),
+)
+
 data class HomeChatUiState(
     val input: String = "",
     val pendingImages: List<HomeChatImage> = emptyList(),
     val pendingFiles: List<HomeChatFile> = emptyList(),
     val turns: List<HomeChatTurn> = emptyList(),
-    /** 生成中排队、尚未注入回合的插话，按排队顺序。 */
-    val queuedInputs: List<HomeQueuedInput> = emptyList(),
     val isGenerating: Boolean = false,
     val isLoadingConversation: Boolean = false,
     val conversationVersion: Int = 0,
@@ -142,6 +140,8 @@ data class HomeChatUiState(
     val slashSuggestions: List<SlashSuggestion> = emptyList(),
     val virtualDisplay: HomeVirtualDisplayUiState? = null,
     val showTerminateVirtualDisplayDialog: Boolean = false,
+    val pendingSteering: HomePendingSteering? = null,
+    val lastPromotedSteeringTurnId: Long? = null,
 ) {
     val displayConfig: SavedConfigSummary?
         get() {
@@ -157,7 +157,7 @@ data class HomeChatUiState(
 }
 
 // WHY: all conversation-switch paths call this so transient expansion/menu state never leaks across conversations.
-fun HomeChatUiState.withClearedTransient() = copy(
+fun HomeChatUiState.withClearedTransient(pendingSteering: HomePendingSteering? = null) = copy(
     pendingImages = emptyList(),
     pendingFiles = emptyList(),
     userToggledKeys = emptyMap(),
@@ -166,6 +166,8 @@ fun HomeChatUiState.withClearedTransient() = copy(
     activeThinkingKey = null,
     isConfigMenuVisible = false,
     showTerminateVirtualDisplayDialog = false,
+    pendingSteering = pendingSteering,
+    lastPromotedSteeringTurnId = null,
 )
 
 sealed interface HomeChatIntent {
@@ -179,6 +181,8 @@ sealed interface HomeChatIntent {
     // WHY: unlike ImageAttached, CameraCaptured's source file lives in our own cache and must be deleted after ingest.
     data class CameraCaptured(val uri: String, val path: String) : HomeChatIntent
     data object StopGenerating : HomeChatIntent
+    data object UndoSteering : HomeChatIntent
+    data object DismissSteering : HomeChatIntent
     data object NewConversation : HomeChatIntent
     data class LoadConversation(val id: String) : HomeChatIntent
     data class ClearUnread(val conversationId: String) : HomeChatIntent
@@ -206,6 +210,7 @@ sealed interface HomeChatIntent {
 sealed interface HomeChatEffect {
     data class FileAttachFailed(val reason: FileAttachReason) : HomeChatEffect
     data object EmptyInputAttempted : HomeChatEffect
+    data object AgentBusy : HomeChatEffect
     data object NoCompactableHistory : HomeChatEffect
     data object VirtualDisplayRequiresConversation : HomeChatEffect
     data class OpenVirtualDisplayPage(val conversationId: String) : HomeChatEffect
