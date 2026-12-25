@@ -16,6 +16,7 @@ class ScheduledTaskReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_FIRE) return
         val id = intent.getStringExtra(EXTRA_ID) ?: return
+        val scheduledAt = intent.getLongExtra(EXTRA_SCHEDULED_AT, -1L).takeIf { it > 0L }
         val manager = findService<ScheduledTaskService>() as? ScheduledTaskManager
         if (manager == null) {
             Logger.w(LOG_TAG, "fire id=$id but scheduled task service is not installed")
@@ -24,7 +25,7 @@ class ScheduledTaskReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                manager.fire(id)
+                manager.fire(id, scheduledAt)
             } catch (t: Throwable) {
                 Logger.e(LOG_TAG, "fire id=$id failed", t)
             } finally {
@@ -36,6 +37,7 @@ class ScheduledTaskReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_FIRE = "com.niki914.zafiro.schedule.FIRE"
         const val EXTRA_ID = "id"
+        const val EXTRA_SCHEDULED_AT = "scheduled_at"
         private const val LOG_TAG = "niki914_zafiro_ScheduledTaskReceiver"
     }
 }

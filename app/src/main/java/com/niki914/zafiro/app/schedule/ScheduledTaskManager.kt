@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.niki914.logging.Logger
@@ -33,6 +34,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -83,12 +85,16 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
     ): ScheduledTask? = lock.withLock {
         val tasks = read()
         val current = tasks.firstOrNull { it.id == id } ?: return@withLock null
+        val newTime = time ?: current.time
+        val newDays = days?.distinct()?.sorted() ?: current.days
+        val scheduleChanged = newTime != current.time || newDays != current.days
         val updated = current.copy(
             name = name ?: current.name,
             prompt = prompt ?: current.prompt,
-            time = time ?: current.time,
-            days = days?.distinct()?.sorted() ?: current.days,
+            time = newTime,
+            days = newDays,
             enabled = enabled ?: current.enabled,
+            lastFiredSlotAt = if (scheduleChanged) null else current.lastFiredSlotAt,
         ).withNextRun(System.currentTimeMillis())
         write(tasks.map { if (it.id == id) updated else it })
         cancel(id)
@@ -112,8 +118,8 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
     override fun exactAlarmsAllowed(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
-    /** 闹钟触发：先挂下一次，再派发本次。 */
-    suspend fun fire(id: String) {
+    /** 闹钟触发：先按计划槽位去重并挂下一次，再派发本次。 */
+    suspend fun fire(id: String, scheduledAt: Long? = null) {
         val task = lock.withLock {
             val tasks = read()
             val current = tasks.firstOrNull { it.id == id }
@@ -121,9 +127,18 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
                 Logger.i(LOG_TAG, "fire skipped id=$id exists=${current != null}")
                 return@withLock null
             }
-            val next = current.withNextRun(System.currentTimeMillis() + MIN_GAP_MS)
+            val now = System.currentTimeMillis()
+            val next = advanceOnFire(current, now, scheduledAt)
+            if (next == null) {
+                Logger.i(
+                    LOG_TAG,
+                    "fire skipped duplicate id=$id scheduledAt=$scheduledAt lastFired=${current.lastFiredSlotAt}",
+                )
+                return@withLock null
+            }
             write(tasks.map { if (it.id == id) next else it })
             arm(next)
+            Logger.i(LOG_TAG, "fired id=$id slot=${next.lastFiredSlotAt} next=${next.nextRunAt}")
             next
         } ?: return
         val conversationId = dispatch(task)
@@ -204,7 +219,7 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
     private fun arm(task: ScheduledTask) {
         if (!task.enabled) return
         val at = task.nextRunAt ?: return
-        val pending = pendingIntent(task.id, create = true) ?: return
+        val pending = pendingIntent(task.id, create = true, scheduledAt = at) ?: return
         if (exactAlarmsAllowed()) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         } else {
@@ -219,11 +234,14 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
         }
     }
 
-    private fun pendingIntent(id: String, create: Boolean): PendingIntent? {
+    private fun pendingIntent(id: String, create: Boolean, scheduledAt: Long? = null): PendingIntent? {
         val intent = Intent(context, ScheduledTaskReceiver::class.java)
             .setAction(ScheduledTaskReceiver.ACTION_FIRE)
-            .setData(android.net.Uri.parse("zafiro-schedule://$id"))
+            .setData(Uri.parse("zafiro-schedule://$id"))
             .putExtra(ScheduledTaskReceiver.EXTRA_ID, id)
+        if (scheduledAt != null) {
+            intent.putExtra(ScheduledTaskReceiver.EXTRA_SCHEDULED_AT, scheduledAt)
+        }
         val flags = PendingIntent.FLAG_IMMUTABLE or
                 if (create) PendingIntent.FLAG_UPDATE_CURRENT else PendingIntent.FLAG_NO_CREATE
         return PendingIntent.getBroadcast(context, 0, intent, flags)
@@ -243,8 +261,7 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
         }
     }
 
-    private fun ScheduledTask.withNextRun(afterMs: Long): ScheduledTask =
-        copy(nextRunAt = if (enabled) nextRun(time, days, afterMs) else null)
+    private fun ScheduledTask.withNextRun(afterMs: Long): ScheduledTask = rearmTask(this, afterMs)
 
     companion object {
         private const val LOG_TAG = "niki914_zafiro_ScheduledTasks"
@@ -253,10 +270,43 @@ class ScheduledTaskManager(private val context: Context) : ScheduledTaskService 
         /** 触发后计算下一次时跳过的最小间隔，避免闹钟略早触发时把同一时刻又排一遍。 */
         private const val MIN_GAP_MS = 60_000L
 
+        /**
+         * 闹钟触发时的状态推进：同一计划槽位只消费一次，且下次触发严格晚于已消费槽位，
+         * 防止厂商对齐唤醒大幅提前（超过 [MIN_GAP_MS]）时把同一时刻重新入队。
+         */
+        internal fun advanceOnFire(
+            task: ScheduledTask,
+            nowMs: Long,
+            scheduledAt: Long?,
+            zone: ZoneId = ZoneId.systemDefault(),
+        ): ScheduledTask? {
+            if (!task.enabled) return null
+            val slot = scheduledAt ?: task.nextRunAt
+            val lastFired = task.lastFiredSlotAt
+            if (slot != null && lastFired != null && slot <= lastFired) return null
+            val firedSlot = slot ?: nowMs
+            val floor = maxOf(nowMs + MIN_GAP_MS, firedSlot)
+            return task.copy(
+                lastFiredSlotAt = firedSlot,
+                nextRunAt = nextRun(task.time, task.days, floor, zone),
+            )
+        }
+
+        /** 重挂或更新任务时计算下一次触发，跳过已消费的计划槽位。 */
+        internal fun rearmTask(
+            task: ScheduledTask,
+            nowMs: Long,
+            zone: ZoneId = ZoneId.systemDefault(),
+        ): ScheduledTask {
+            if (!task.enabled) return task.copy(nextRunAt = null)
+            val floor = maxOf(nowMs, task.lastFiredSlotAt ?: 0L)
+            return task.copy(nextRunAt = nextRun(task.time, task.days, floor, zone))
+        }
+
         /** 严格晚于 [afterMs] 的下一个匹配时刻。[days] 为空表示每天。 */
         fun nextRun(time: String, days: List<Int>, afterMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long {
             val target = LocalTime.parse(time)
-            val after = ZonedDateTime.ofInstant(java.time.Instant.ofEpochMilli(afterMs), zone)
+            val after = ZonedDateTime.ofInstant(Instant.ofEpochMilli(afterMs), zone)
             var candidate = after.with(target).withSecond(0).withNano(0)
             repeat(8) {
                 val matchesDay = days.isEmpty() || candidate.dayOfWeek.value in days

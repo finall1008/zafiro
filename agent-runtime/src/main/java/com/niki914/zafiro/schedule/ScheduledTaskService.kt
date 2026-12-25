@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
  * - [time]：24 小时制 `HH:mm`，按设备当前时区。
  * - [days]：星期几执行，1 = 周一 … 7 = 周日；空表示每天。
  * - [nextRunAt] / [lastRunAt]：毫秒时间戳，仅供展示，调度以 [time] / [days] 重新计算。
+ * - [lastFiredSlotAt]：最近一次已触发的计划槽位时间戳，用于提前唤醒或重复广播去重。
  */
 @Serializable
 data class ScheduledTask(
@@ -21,6 +22,7 @@ data class ScheduledTask(
     val lastRunAt: Long? = null,
     val lastConversationId: String? = null,
     val nextRunAt: Long? = null,
+    val lastFiredSlotAt: Long? = null,
 )
 
 /**
