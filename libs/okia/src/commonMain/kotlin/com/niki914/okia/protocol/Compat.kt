@@ -12,7 +12,8 @@ interface Compat {
 
     val supportsReasoningEffort: Boolean
 
-    val requiresThinkingAsText: Boolean
+    // WHY: never merge thinking into assistant text or models imitate history and leak reasoning into answers.
+    val replaysReasoningContent: Boolean get() = false
 
     val requiresReasoningContentOnAssistantMessages: Boolean
 
@@ -51,7 +52,7 @@ class DeepSeekCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ReasoningContent
     override val supportsReasoningEffort: Boolean = true
-    override val requiresThinkingAsText: Boolean = false
+    override val replaysReasoningContent: Boolean = true
     override val requiresReasoningContentOnAssistantMessages: Boolean = true
     override val requiresAssistantAfterToolResult: Boolean = false
     override val requiresToolResultName: Boolean = false
@@ -66,7 +67,7 @@ open class OpenAIChatCompletionCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxCompletionTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ReasoningEffort
     override val supportsReasoningEffort: Boolean = true
-    override val requiresThinkingAsText: Boolean = true
+    override val replaysReasoningContent: Boolean = true
     override val requiresReasoningContentOnAssistantMessages: Boolean = false
     override val requiresAssistantAfterToolResult: Boolean = false
     override val requiresToolResultName: Boolean = false
@@ -81,6 +82,7 @@ class GoogleOpenAiCompat : OpenAIChatCompletionCompat() {
     override val defaultEndpoint: String? =
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     override val replaysToolCallSignature: Boolean = true
+    override val replaysReasoningContent: Boolean = false
 }
 
 class OpenAIResponsesCompat : Compat {
@@ -89,7 +91,6 @@ class OpenAIResponsesCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxCompletionTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ReasoningEffort
     override val supportsReasoningEffort: Boolean = true
-    override val requiresThinkingAsText: Boolean = true
     override val requiresReasoningContentOnAssistantMessages: Boolean = false
     override val requiresAssistantAfterToolResult: Boolean = false
     override val requiresToolResultName: Boolean = false
@@ -104,7 +105,6 @@ class AnthropicMessagesCompat : Compat {
     override val maxTokensField: MaxTokensField = MaxTokensField.MaxTokens
     override val thinkingFormat: ThinkingFormat = ThinkingFormat.ThinkingBlocks
     override val supportsReasoningEffort: Boolean = false
-    override val requiresThinkingAsText: Boolean = false
     override val requiresReasoningContentOnAssistantMessages: Boolean = false
     override val requiresAssistantAfterToolResult: Boolean = true
     override val requiresToolResultName: Boolean = false

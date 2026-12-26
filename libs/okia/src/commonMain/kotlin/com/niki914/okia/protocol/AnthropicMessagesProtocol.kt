@@ -184,6 +184,8 @@ class AnthropicMessagesProtocol(
                 is Message.Assistant -> "assistant" to assistantBlocks(message.message)
                 is Message.ToolResult -> "user" to listOf(toolResultBlock(snapshot, message))
             }
+            // WHY: Anthropic rejects empty content arrays when an assistant message contained only unsigned thinking.
+            if (blocks.isEmpty()) continue
             val last = merged.lastOrNull()
             if (last != null && last.role == role) {
                 last.blocks += blocks
@@ -269,17 +271,12 @@ class AnthropicMessagesProtocol(
                             put("data", data)
                         })
                     }
-                    // WHY: Anthropic requires a signature to replay thinking blocks; unsigned non-empty thinking falls back to text, while pure redacted blocks emit no empty text fallback.
+                    // WHY: Anthropic requires a signature to replay thinking; drop unsigned thinking rather than merging into text.
                     if (block.signature != null) {
                         add(buildJsonObject {
                             put("type", "thinking")
                             put("thinking", block.text)
                             put("signature", block.signature)
-                        })
-                    } else if (block.text.isNotEmpty()) {
-                        add(buildJsonObject {
-                            put("type", "text")
-                            put("text", block.text)
                         })
                     }
                     redacted?.after?.forEach { data ->

@@ -28,6 +28,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 保护：Chat Completions 请求体构建（历史思考走 reasoning_content/reasoning_details 且绝不拼入正文）与 SSE 流解析
 class OpenAIChatCompletionProtocolTest {
 
     private val protocol = OpenAIChatCompletionProtocol()
@@ -620,8 +621,7 @@ class OpenAIChatCompletionProtocolTest {
     }
 
     @Test
-    fun openaiAssistantThinkingConvertsToText() {
-        // WHY: official OpenAI rejects reasoning_content, so thinking converts to text.
+    fun openaiCompatReplaysThinkingViaReasoningContent() {
         val request = runBlocking {
             openai.buildRequest(
                 snapshot(),
@@ -629,8 +629,20 @@ class OpenAIChatCompletionProtocolTest {
             )
         }
         val msg = messagesOf(request).single()
-        assertEquals("assistant", msg["role"]!!.jsonPrimitive.content)
-        assertEquals("推导\n答案", msg["content"]!!.jsonPrimitive.content)
+        assertEquals("答案", msg["content"]!!.jsonPrimitive.content)
+        assertEquals("推导", msg["reasoning_content"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun googleCompatDropsThinkingFromHistory() {
+        val request = runBlocking {
+            google.buildRequest(
+                snapshot(),
+                listOf(assistant(listOf(ContentBlock.Thinking("推导"), ContentBlock.Text("答案"))))
+            )
+        }
+        val msg = messagesOf(request).single()
+        assertEquals("答案", msg["content"]!!.jsonPrimitive.content)
         assertNull(msg["reasoning_content"])
     }
 
@@ -931,5 +943,6 @@ class OpenAIChatCompletionProtocolTest {
         val msg = messagesOf(request).single()
         assertEquals("答案", msg["content"]!!.jsonPrimitive.content)
         assertEquals(2, msg["reasoning_details"]!!.jsonArray.size)
+        assertNull(msg["reasoning_content"])
     }
 }

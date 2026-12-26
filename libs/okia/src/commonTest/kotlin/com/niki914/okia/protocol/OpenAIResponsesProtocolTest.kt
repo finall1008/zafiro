@@ -29,6 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 保护：Responses 请求体构建（reasoning item 无损回放、无合法 payload 的思考绝不拼进正文）与流解析
 class OpenAIResponsesProtocolTest {
 
     private val protocol = OpenAIResponsesProtocol()
@@ -171,21 +172,6 @@ class OpenAIResponsesProtocolTest {
         val output = input[3]
         assertEquals("call_1", output["call_id"]!!.jsonPrimitive.content)
         assertEquals("""{"temp":26}""", output["output"]!!.jsonPrimitive.content)
-    }
-
-    @Test
-    fun thinkingConvertsToTextOnReplay() {
-        // WHY: plain thinking without an opaque payload cannot be replayed as encrypted reasoning, so it converts to text.
-        val request = runBlocking {
-            protocol.buildRequest(
-                snapshot(),
-                listOf(assistant(listOf(ContentBlock.Thinking("推导"), ContentBlock.Text("答案"))))
-            )
-        }
-        val input = body(request)["input"]!!.jsonArray
-        assertEquals(1, input.size)
-        assertEquals("assistant", input[0].jsonObject["role"]!!.jsonPrimitive.content)
-        assertEquals("推导\n答案", input[0].jsonObject["content"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -390,15 +376,16 @@ class OpenAIResponsesProtocolTest {
     }
 
     @Test
-    fun unknownOpaquePayloadPrefixFallsBackToPlainText() = runTest {
+    fun thinkingWithoutUsablePayloadIsDroppedOnReplay() = runTest {
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
                 listOf(
                     assistant(
                         listOf(
+                            ContentBlock.Thinking("明文推导"),
                             ContentBlock.Thinking(
-                                "推导",
+                                "跨协议推导",
                                 opaquePayload = "other-provider:v9:whatever"
                             ),
                             ContentBlock.Text("答案")
@@ -409,7 +396,7 @@ class OpenAIResponsesProtocolTest {
         }
         val input = body(request)["input"]!!.jsonArray
         assertEquals(1, input.size)
-        assertEquals("推导\n答案", input[0].jsonObject["content"]!!.jsonPrimitive.content)
+        assertEquals("答案", input[0].jsonObject["content"]!!.jsonPrimitive.content)
     }
 
     @Test

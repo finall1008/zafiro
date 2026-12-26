@@ -169,7 +169,7 @@ class OpenAIResponsesProtocol(
             }
         }
 
-    // WHY: replays Thinking blocks with a valid reasoning envelope as raw reasoning items without duplicating their text into the assistant message.
+    // WHY: replays Thinking blocks with a valid reasoning envelope as raw reasoning items and drops others rather than merging into text.
     private suspend fun addInputItem(
         snapshot: RequestSnapshot,
         message: Message
@@ -187,15 +187,7 @@ class OpenAIResponsesProtocol(
             thinkingBlocks.forEach { block ->
                 extractReasoningItems(block.opaquePayload)?.forEach { items += it }
             }
-            val plainThinkingText = thinkingBlocks
-                .filter { extractReasoningItems(it.opaquePayload) == null }
-                .joinToString("\n") { it.text }
-            val text = textBlocks.joinToString("") { it.text }
-            val content = when {
-                plainThinkingText.isEmpty() -> text
-                text.isEmpty() -> plainThinkingText
-                else -> "$plainThinkingText\n$text"
-            }
+            val content = textBlocks.joinToString("") { it.text }
             if (content.isNotEmpty()) {
                 items += buildJsonObject {
                     put("role", "assistant")

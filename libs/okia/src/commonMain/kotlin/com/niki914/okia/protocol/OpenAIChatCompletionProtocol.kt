@@ -310,7 +310,7 @@ class OpenAIChatCompletionProtocol(
         val reasoningDetails = thinkingBlocks.flatMap { block ->
             extractReasoningDetails(block.opaquePayload) ?: emptyList()
         }
-        // WHY: blocks already replayed via reasoning_details must not also be flattened into assistant content text.
+        // WHY: blocks already replayed via reasoning_details do not also repeat in reasoning_content unless the provider requires it on every assistant message.
         val plainThinkingText = thinkingBlocks
             .filter { extractReasoningDetails(it.opaquePayload) == null }
             .joinToString("\n") { it.text }
@@ -318,21 +318,13 @@ class OpenAIChatCompletionProtocol(
 
         return buildJsonObject {
             put("role", "assistant")
-            // WHY: DeepSeek replays reasoning_content (empty string if absent); OpenAI merges plain thinking into content when requiresThinkingAsText is set.
+            // WHY: replay thinking only via reasoning_details or reasoning_content (empty string when required by DeepSeek) and never merge into content.
             val text = textBlocks.joinToString("") { it.text }
-            val content = if (!compat.requiresReasoningContentOnAssistantMessages &&
-                plainThinkingText.isNotEmpty() && compat.requiresThinkingAsText
-            ) {
-                if (text.isEmpty()) plainThinkingText else "$plainThinkingText\n$text"
-            } else {
-                text
-            }
-            if (content.isEmpty()) put("content", JsonNull) else put("content", content)
+            if (text.isEmpty()) put("content", JsonNull) else put("content", text)
             if (compat.requiresReasoningContentOnAssistantMessages) {
-                if (allThinkingText.isEmpty()) put(
-                    "reasoning_content",
-                    ""
-                ) else put("reasoning_content", allThinkingText)
+                put("reasoning_content", allThinkingText)
+            } else if (compat.replaysReasoningContent && plainThinkingText.isNotEmpty()) {
+                put("reasoning_content", plainThinkingText)
             }
             if (reasoningDetails.isNotEmpty()) {
                 put("reasoning_details", JsonArray(reasoningDetails))

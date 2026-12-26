@@ -28,6 +28,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// 保护：Anthropic Messages 请求体构建（无签名思考丢弃不拼正文、redacted_thinking 保序回放）与流解析
 class AnthropicMessagesProtocolTest {
 
     private val protocol = AnthropicMessagesProtocol()
@@ -169,17 +170,30 @@ class AnthropicMessagesProtocolTest {
     }
 
     @Test
-    fun thinkingWithoutSignatureConvertsToText() {
-        // WHY: Anthropic rejects unsigned thinking blocks on replay, so unsigned thinking falls back to text.
+    fun unsignedThinkingIsDroppedInsteadOfMergedIntoText() {
         val request = runBlocking {
             protocol.buildRequest(
                 snapshot(),
-                listOf(assistant(listOf(ContentBlock.Thinking("推导"))))
+                listOf(assistant(listOf(ContentBlock.Thinking("推导"), ContentBlock.Text("答案"))))
             )
         }
-        val block = messagesOf(request).single()["content"]!!.jsonArray[0].jsonObject
-        assertEquals("text", block["type"]!!.jsonPrimitive.content)
-        assertEquals("推导", block["text"]!!.jsonPrimitive.content)
+        val blocks = messagesOf(request).single()["content"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(1, blocks.size)
+        assertEquals("text", blocks[0]["type"]!!.jsonPrimitive.content)
+        assertEquals("答案", blocks[0]["text"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun assistantMessageWithOnlyUnsignedThinkingIsSkipped() {
+        val request = runBlocking {
+            protocol.buildRequest(
+                snapshot(),
+                listOf(user("问"), assistant(listOf(ContentBlock.Thinking("推导"))), user("追问"))
+            )
+        }
+        val messages = messagesOf(request)
+        assertEquals(1, messages.size)
+        assertEquals("user", messages[0]["role"]!!.jsonPrimitive.content)
     }
 
     @Test
