@@ -185,13 +185,19 @@ object ToolPresentation {
 
     fun formatConciseOutput(name: String, rawResult: String?): String? {
         if (rawResult.isNullOrBlank()) return null
-        val unwrapped = if (rawResult.startsWith("#!tool-result")) {
-            if (rawResult.contains("\n\n")) {
-                rawResult.substringAfter("\n\n").trim()
+        val trimmed = rawResult.trim()
+        val unwrappedEnvelope = tryOrNull {
+            val obj = Json.parseToJsonElement(trimmed).jsonObject
+            if (obj.size == 1) (obj["raw"] as? JsonPrimitive)?.contentOrNull else null
+        }
+        val effective = unwrappedEnvelope?.trim() ?: trimmed
+        val unwrapped = if (effective.startsWith("#!tool-result")) {
+            if (effective.contains("\n\n")) {
+                effective.substringAfter("\n\n").trim()
             } else {
-                rawResult.removePrefix("#!tool-result").trim()
+                effective.removePrefix("#!tool-result").trim()
             }
-        } else rawResult.trim()
+        } else effective
 
         val json = tryOrNull { Json.parseToJsonElement(unwrapped).jsonObject }
         if (json != null) {

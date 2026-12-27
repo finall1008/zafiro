@@ -86,6 +86,7 @@ open class AgentSessionEngine {
         tenantId = tenantId,
         conversationIdProvider = { conversationIdProvider?.invoke() },
         agentControlProvider = { agentControlProvider?.invoke() },
+        steeringDrainProvider = { steeringDrainProvider?.invoke() },
     )
     private val forwardScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private var conversationForwardJob: Job? = null

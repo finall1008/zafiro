@@ -140,4 +140,13 @@ class ToolPresentationTest {
         assertNull(ToolPresentation.subtitleOf("shell", "{malformed json"))
         assertNull(ToolPresentation.subtitleOf("unknown_tool", """{"unsupported_key":"value"}"""))
     }
+
+    @Test
+    fun formatConciseOutput_unwrapsMcpRawEnvelopeAroundToolResultHeader() {
+        val raw = """{"raw":"#!tool-result\n#!status: success\n\n=== LSPosed CONFIGS ===\nmodule=ok"}"""
+        assertEquals(
+            "=== LSPosed CONFIGS ===\nmodule=ok",
+            ToolPresentation.formatConciseOutput("execute_python", raw),
+        )
+    }
 }

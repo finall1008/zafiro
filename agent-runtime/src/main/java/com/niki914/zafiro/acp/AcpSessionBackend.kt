@@ -10,6 +10,7 @@ import com.niki914.okia.message.ToolCallOutcome
 import com.niki914.okia.message.Usage
 import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.FileRef
+import com.niki914.zafiro.api.model.SteeringMessage
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.chat.LlmStreamEvent
 import com.niki914.zafiro.settings.model.DEFAULT_CONTEXT_WINDOW_TOKENS
@@ -33,9 +34,11 @@ internal class AcpSessionBackend(
     private val tenantId: String,
     private val conversationIdProvider: () -> String?,
     private val agentControlProvider: () -> AgentControl?,
+    private val steeringDrainProvider: () -> SteeringMessage? = { null },
 ) {
     private companion object {
         const val LOG_TAG = "niki914_zafiro_AcpSessionBackend"
+        const val DEFAULT_STEER_IMAGE_MIME = "image/jpeg"
     }
 
     private val sessionMutex = Mutex()
@@ -148,37 +151,12 @@ internal class AcpSessionBackend(
     ) {
         _turnActive.value = true
         var eventJob: Job? = null
-        val turnBlocks = mutableListOf<ContentBlock>()
-        val toolOutcomes = linkedMapOf<String, Pair<String, ToolCallOutcome>>()
-        val recordedToolIndex = HashMap<String, Int>()
-        val toolStates = linkedMapOf<String, AcpToolCallInfo>()
-        var openThinkingId: Int? = null
-        var thinkingCounter = 0
-        val thoughtBuffer = StringBuilder()
-        val textBuffer = StringBuilder()
-        var textSegmentStarted = false
+        val accumulator = AcpTurnStreamAccumulator(channel)
         var latestUsage: Usage? = null
         var completedOk = false
-
-        suspend fun flushThinking() {
-            val id = openThinkingId
-            val full = thoughtBuffer.toString().trim()
-            if (id != null && full.isNotEmpty()) {
-                channel.send(LlmStreamEvent.ThinkingEnded(id = id, text = full))
-                turnBlocks += ContentBlock.Thinking(text = full)
-            }
-            thoughtBuffer.clear()
-            openThinkingId = null
-        }
-
-        suspend fun flushText() {
-            val full = textBuffer.toString()
-            if (full.isNotEmpty()) {
-                turnBlocks += ContentBlock.Text(text = full)
-            }
-            textBuffer.clear()
-            textSegmentStarted = false
-        }
+        var activeQuery = query
+        var activeImages = images
+        var activeFiles = files
 
         try {
             val sid = ensureSession(config, enabledSkills)
@@ -191,67 +169,17 @@ internal class AcpSessionBackend(
                     when (event) {
                         is AcpEvent.AgentThoughtChunk -> {
                             if (event.sessionId != sid) return@collect
-                            eventMutex.withLock {
-                                flushText()
-                                thoughtBuffer.append(event.text)
-                                val trimmed = thoughtBuffer.toString().trimStart()
-                                if (trimmed.isNotEmpty()) {
-                                    val id = openThinkingId ?: (++thinkingCounter).also { openThinkingId = it }
-                                    channel.send(LlmStreamEvent.ThinkingStarted(id, trimmed))
-                                }
-                            }
+                            eventMutex.withLock { accumulator.onThoughtChunk(event.text) }
                         }
 
                         is AcpEvent.AgentTextChunk -> {
                             if (event.sessionId != sid) return@collect
-                            eventMutex.withLock {
-                                flushThinking()
-                                val isStart = !textSegmentStarted
-                                textSegmentStarted = true
-                                textBuffer.append(event.text)
-                                channel.send(LlmStreamEvent.TextDelta(event.text, textBuffer.toString(), isSegmentStart = isStart))
-                            }
+                            eventMutex.withLock { accumulator.onTextChunk(event.text) }
                         }
 
                         is AcpEvent.ToolCallUpdate -> {
                             if (event.sessionId != sid) return@collect
-                            eventMutex.withLock {
-                                flushThinking()
-                                flushText()
-                                val merged = AcpSessionSupport.mergeToolCall(toolStates[event.call.toolCallId], event.call)
-                                val callId = merged.toolCallId.ifBlank { "acp_tool_${toolStates.size + 1}" }
-                                toolStates[callId] = merged
-                                val statusObj = AcpSessionSupport.toToolCallStatus(callId, merged)
-                                val block = ContentBlock.ToolCall(
-                                    id = callId,
-                                    name = statusObj.name,
-                                    argumentsJson = statusObj.argumentsJson.orEmpty().ifBlank { "{}" },
-                                )
-                                val existingIdx = recordedToolIndex[callId]
-                                if (existingIdx == null) {
-                                    recordedToolIndex[callId] = turnBlocks.size
-                                    turnBlocks += block
-                                } else {
-                                    turnBlocks[existingIdx] = block
-                                }
-                                when (merged.status.lowercase()) {
-                                    "completed", "succeeded", "success" -> {
-                                        val out = merged.outputText.ifBlank { null }
-                                        toolOutcomes[callId] = statusObj.name to ToolCallOutcome.Success(out.orEmpty())
-                                        channel.send(LlmStreamEvent.ToolSucceeded(statusObj, outputText = out))
-                                    }
-
-                                    "failed", "error", "cancelled", "canceled" -> {
-                                        val out = merged.outputText.ifBlank { null }
-                                        val msg = out?.lineSequence()?.firstOrNull()?.take(160)
-                                            ?: merged.status.ifBlank { "Tool failed" }
-                                        toolOutcomes[callId] = statusObj.name to ToolCallOutcome.Failure(msg, out)
-                                        channel.send(LlmStreamEvent.ToolFailed(statusObj, msg, resultText = out))
-                                    }
-
-                                    else -> channel.send(LlmStreamEvent.ToolRunning(statusObj))
-                                }
-                            }
+                            eventMutex.withLock { accumulator.onToolCallUpdate(event.call) }
                         }
 
                         is AcpEvent.UsageUpdated -> {
@@ -279,14 +207,39 @@ internal class AcpSessionBackend(
                 }
             }
 
-            val promptResult = client.sendPrompt(sid, query, images, files)
+            val promptResult = AcpPromptRunner.runWithSteering(
+                initialQuery = query,
+                initialImages = images,
+                initialFiles = files,
+                sendPrompt = { text, imgs, frefs -> client.sendPrompt(sid, text, imgs, frefs) },
+                cancelPrompt = { client.cancelPrompt(sid) },
+                drainSteering = { steeringDrainProvider() },
+                onSteeringCommitted = { steering ->
+                    eventMutex.withLock {
+                        accumulator.flushAll()
+                        commitTurnToHistory(
+                            conversationId = conversationIdProvider() ?: sid,
+                            query = activeQuery,
+                            images = activeImages,
+                            files = activeFiles,
+                            assistantBlocks = accumulator.turnBlocks,
+                            toolOutcomes = accumulator.toolOutcomes,
+                            usage = latestUsage,
+                        )
+                        accumulator.clearTurn()
+                        activeQuery = steering.text
+                        activeImages = steering.images.map {
+                            ContentBlock.Image(it.path, it.mimeType ?: DEFAULT_STEER_IMAGE_MIME)
+                        }
+                        activeFiles = steering.files
+                        channel.send(LlmStreamEvent.SteeringCommitted(steering))
+                    }
+                },
+            )
             // WHY: give stdout collector a brief window to drain trailing session/update chunks emitted right before the prompt response.
             delay(80L)
             eventJob.cancel()
-            eventMutex.withLock {
-                flushThinking()
-                flushText()
-            }
+            eventMutex.withLock { accumulator.flushAll() }
 
             promptResult.fold(
                 onSuccess = { res ->
@@ -299,11 +252,11 @@ internal class AcpSessionBackend(
                     }
                     commitTurnToHistory(
                         conversationId = conversationIdProvider() ?: sid,
-                        query = query,
-                        images = images,
-                        files = files,
-                        assistantBlocks = turnBlocks,
-                        toolOutcomes = toolOutcomes,
+                        query = activeQuery,
+                        images = activeImages,
+                        files = activeFiles,
+                        assistantBlocks = accumulator.turnBlocks,
+                        toolOutcomes = accumulator.toolOutcomes,
                         usage = latestUsage,
                     )
                     completedOk = true
@@ -311,14 +264,14 @@ internal class AcpSessionBackend(
                 },
                 onFailure = { throwable ->
                     if (throwable is CancellationException) throw throwable
-                    if (turnBlocks.isNotEmpty()) {
+                    if (accumulator.turnBlocks.isNotEmpty()) {
                         commitTurnToHistory(
                             conversationId = conversationIdProvider() ?: sid,
-                            query = query,
-                            images = images,
-                            files = files,
-                            assistantBlocks = turnBlocks,
-                            toolOutcomes = toolOutcomes,
+                            query = activeQuery,
+                            images = activeImages,
+                            files = activeFiles,
+                            assistantBlocks = accumulator.turnBlocks,
+                            toolOutcomes = accumulator.toolOutcomes,
                             usage = latestUsage,
                         )
                     }
