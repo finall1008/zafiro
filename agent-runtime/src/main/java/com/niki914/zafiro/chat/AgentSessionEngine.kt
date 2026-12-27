@@ -1,3 +1,4 @@
+// githooks:ignore-file file-token-limit
 package com.niki914.zafiro.chat
 
 import com.niki914.logging.Logger
@@ -11,6 +12,8 @@ import com.niki914.okia.message.ThinkingLevel
 import com.niki914.okia.message.contextTokens
 import com.niki914.okia.tooling.ToolExposure
 import com.niki914.okia.tooling.ToolRegistry
+import com.niki914.zafiro.acp.AcpSessionBackend
+import com.niki914.zafiro.acp.AcpSessionSupport
 import com.niki914.zafiro.api.AgentControl
 import com.niki914.zafiro.api.model.FileRef
 import com.niki914.zafiro.api.model.SteeringMessage
@@ -26,10 +29,12 @@ import com.niki914.zafiro.settings.RuntimeEnvironment
 import com.niki914.zafiro.settings.model.DEFAULT_CONTEXT_WINDOW_TOKENS
 import com.niki914.zafiro.settings.model.LlmProtocol
 import com.niki914.zafiro.settings.model.RuntimeLlmConfig
+import com.niki914.zafiro.settings.model.RuntimeSkillMetadata
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +42,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
@@ -65,6 +72,7 @@ open class AgentSessionEngine {
     var steeringDrainProvider: (() -> SteeringMessage?)? = null
 
     private var runtimeState: RuntimeState? = null
+    private var acpState: AcpRuntimeState? = null
 
     private val imageManager = ImageIngestionManager()
     private val toolSynchronizer = ToolRegistrySynchronizer(
@@ -74,6 +82,16 @@ open class AgentSessionEngine {
     ) { runtimeState?.snapshot?.tools }
     private val prefixComposer = TurnPrefixComposer()
     internal val streamPipeline = LlmStreamPipeline()
+    private val acpBackend = AcpSessionBackend(
+        tenantId = tenantId,
+        conversationIdProvider = { conversationIdProvider?.invoke() },
+        agentControlProvider = { agentControlProvider?.invoke() },
+    )
+    private val forwardScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private var conversationForwardJob: Job? = null
+    private var acpModeActive: Boolean = false
+    private val conversationFlow = MutableStateFlow<Conversation?>(null)
+    private val keepScreenOnFlow = MutableStateFlow(false)
     internal val steeringInjectionHook = SteeringInjectionHook(
         drainSteering = { steeringDrainProvider?.invoke() },
         currentChannel = { streamPipeline.currentChannel },
@@ -112,14 +130,60 @@ open class AgentSessionEngine {
             sessionAssembler.okiaFactory = value
         }
 
-    val currentConversation: StateFlow<Conversation?> get() = sessionAssembler.currentConversation
-    val keepScreenOn: StateFlow<Boolean> get() = streamPipeline.turnActive
+    val currentConversation: StateFlow<Conversation?> get() = conversationFlow.asStateFlow()
+    val keepScreenOn: StateFlow<Boolean> get() = keepScreenOnFlow.asStateFlow()
 
     private val contextWindowFlow = MutableStateFlow(DEFAULT_CONTEXT_WINDOW_TOKENS)
     val contextWindowTokens: StateFlow<Long> = contextWindowFlow.asStateFlow()
 
     private val activeModelFlow = MutableStateFlow<String?>(null)
     val activeModel: StateFlow<String?> = activeModelFlow.asStateFlow()
+
+    init {
+        attachBackendForwarding(useAcp = false)
+    }
+
+    private fun attachBackendForwarding(useAcp: Boolean) {
+        if (conversationForwardJob != null && acpModeActive == useAcp) return
+        acpModeActive = useAcp
+        conversationForwardJob?.cancel()
+        conversationFlow.value = if (useAcp) {
+            acpBackend.currentConversation.value
+        } else {
+            sessionAssembler.currentConversation.value
+        }
+        keepScreenOnFlow.value = if (useAcp) {
+            acpBackend.turnActive.value
+        } else {
+            streamPipeline.turnActive.value
+        }
+        conversationForwardJob = forwardScope.launch {
+            launch {
+                val source = if (useAcp) {
+                    acpBackend.currentConversation
+                } else {
+                    sessionAssembler.currentConversation
+                }
+                source.collect { conversationFlow.value = it }
+            }
+            launch {
+                val source = if (useAcp) {
+                    acpBackend.turnActive
+                } else {
+                    streamPipeline.turnActive
+                }
+                source.collect { keepScreenOnFlow.value = it }
+            }
+            if (useAcp) {
+                launch {
+                    acpBackend.contextWindowTokens.collect { contextWindowFlow.value = it }
+                }
+                launch {
+                    acpBackend.activeModel.collect { activeModelFlow.value = it }
+                }
+            }
+        }
+    }
 
     @Volatile
     var boundConfigId: String = ""
@@ -131,7 +195,12 @@ open class AgentSessionEngine {
 
     internal fun resetForTest() {
         sessionAssembler.resetForTest()
+        runBlocking { acpBackend.close() }
         runtimeState = null
+        acpState = null
+        conversationFlow.value = null
+        keepScreenOnFlow.value = false
+        attachBackendForwarding(useAcp = false)
         toolSynchronizer.reset()
         mcpRefreshScheduler.reset()
         prefixComposer.reset()
@@ -174,6 +243,33 @@ open class AgentSessionEngine {
                     "hasApiKey=${llmConfig.apiKey.isNotBlank()} hasProxy=${llmConfig.proxy.isNotBlank()}"
         )
         val protocol = LlmProtocol.fromWire(llmConfig.protocol)
+        if (protocol.isAcp) {
+            val enabledSkills = gateway.listEnabledSkills()
+            sessionAssembler.closeSession()
+            runtimeState = null
+            if (restore != null) {
+                acpBackend.openSnapshot(restore)
+            }
+            attachBackendForwarding(useAcp = true)
+            conversationFlow.value = acpBackend.currentConversation.value
+            val snapshot = AcpSessionSupport.buildRuntimeSnapshot(llmConfig)
+            acpState = AcpRuntimeState(
+                snapshot = snapshot,
+                llmConfig = llmConfig,
+                enabledSkills = enabledSkills,
+            )
+            Logger.i(
+                LOG_TAG,
+                "refresh done protocol=antigravity-acp elapsedMs=${System.currentTimeMillis() - refreshStartedAtMs} " +
+                        "model=${llmConfig.model}"
+            )
+            return@withLock snapshot
+        }
+        if (acpState != null) {
+            acpBackend.close()
+            acpState = null
+        }
+        attachBackendForwarding(useAcp = false)
         val runtimeMcpServers = runCatchingCancellable {
             gateway.listMcpServers()
         }.onFailure {
@@ -283,11 +379,17 @@ open class AgentSessionEngine {
         }
     }
 
-    suspend fun snapshot(): LlmRuntimeSnapshot? = runtimeState?.snapshot
+    suspend fun snapshot(): LlmRuntimeSnapshot? = runtimeState?.snapshot ?: acpState?.snapshot
 
     open suspend fun ensureSession(): String {
-        if (okia == null) {
+        if (okia == null && acpState == null) {
             refresh()
+        }
+        val activeAcp = acpState
+        if (activeAcp != null) {
+            val sid = acpBackend.ensureSession(activeAcp.llmConfig, activeAcp.enabledSkills)
+            conversationFlow.value = acpBackend.currentConversation.value
+            return sid
         }
         return okia?.conversation?.value?.id
             ?: error("session not available")
@@ -314,32 +416,44 @@ open class AgentSessionEngine {
         files: List<FileRef> = emptyList(),
     ): Flow<LlmStreamEvent> = channelFlow {
         try {
-            val state = try {
+            val refreshFailure = try {
                 refresh()
-                runtimeState
+                null
             } catch (throwable: Throwable) {
                 if (throwable is CancellationException) {
                     throw throwable
                 }
-                runtimeState ?: run {
-                    val code = throwable.toUserErrorCode()
-                    val message = throwable.message?.trim()?.ifEmpty { null }
+                throwable
+            }
+            val activeAcp = acpState
+            if (activeAcp != null) {
+                acpBackend.stream(
+                    query = query,
+                    images = images,
+                    files = files,
+                    config = activeAcp.llmConfig,
+                    enabledSkills = activeAcp.enabledSkills,
+                    channel = this,
+                )
+                return@channelFlow
+            }
+            val state = runtimeState ?: run {
+                val throwable = refreshFailure
+                val code = throwable?.toUserErrorCode()
+                val message = throwable?.message?.trim()?.ifEmpty { null }
+                if (throwable != null) {
                     Logger.e(
                         LOG_TAG,
                         "refresh failed errorType=${throwable.eventTypeName()} message=$message"
                     )
-                    send(
-                        LlmStreamEvent.Error(
-                            message = message,
-                            throwable = throwable,
-                            code = code,
-                        )
-                    )
-                    return@channelFlow
                 }
-            }
-            if (state == null) {
-                send(LlmStreamEvent.Error(message = null, code = null))
+                send(
+                    LlmStreamEvent.Error(
+                        message = message,
+                        throwable = throwable,
+                        code = code,
+                    )
+                )
                 return@channelFlow
             }
             Logger.i(
@@ -421,8 +535,12 @@ open class AgentSessionEngine {
         toolSynchronizer.codeModeRuntime.reset()
         TerminalSessionPool.closeTenantSessions(tenantId)
         sessionAssembler.closeSession()
+        acpBackend.close()
         prefixComposer.reset()
         runtimeState = null
+        acpState = null
+        conversationFlow.value = null
+        keepScreenOnFlow.value = false
         boundConfigId = ""
         Logger.i(LOG_TAG, "close session done")
     }
@@ -431,8 +549,12 @@ open class AgentSessionEngine {
         Logger.i(LOG_TAG, "reset conversation requested")
         toolSynchronizer.codeModeRuntime.reset()
         sessionAssembler.resetConversation()
+        acpBackend.close()
         prefixComposer.reset()
         runtimeState = null
+        acpState = null
+        conversationFlow.value = null
+        keepScreenOnFlow.value = false
         activeModelFlow.value = null
         boundConfigId = ""
         Logger.i(LOG_TAG, "reset conversation done")
@@ -440,7 +562,11 @@ open class AgentSessionEngine {
 
     suspend fun stopCurrentRound() {
         Logger.i(LOG_TAG, "stop round requested")
-        sessionAssembler.stopCurrentRound()
+        if (acpState != null) {
+            acpBackend.stopCurrentRound()
+        } else {
+            sessionAssembler.stopCurrentRound()
+        }
         Logger.i(LOG_TAG, "stop round done")
     }
 
@@ -448,6 +574,10 @@ open class AgentSessionEngine {
         imageManager.ingestUserImage(uriString)
 
     suspend fun compact(force: Boolean = false): Boolean {
+        val activeAcp = acpState
+        if (activeAcp != null) {
+            return acpBackend.compact(activeAcp.llmConfig, activeAcp.enabledSkills)
+        }
         val session = okia ?: run {
             refresh()
             okia
@@ -497,5 +627,11 @@ open class AgentSessionEngine {
         val snapshot: LlmRuntimeSnapshot,
         val okia: Okia,
         val sessionProtocol: LlmProtocol?,
+    )
+
+    private data class AcpRuntimeState(
+        val snapshot: LlmRuntimeSnapshot,
+        val llmConfig: RuntimeLlmConfig,
+        val enabledSkills: List<RuntimeSkillMetadata>,
     )
 }

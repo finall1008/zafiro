@@ -831,4 +831,24 @@
     <string name="hook_status_tripped">停止中</string>
     <string name="hook_talk_to_agent">削除、リセット、コード変更はチャットで Agent に依頼してください。</string>
     <string name="hook_cleanup_failed">保存しましたが、配置ファイルが完全に削除できず、有効なままの可能性があります。</string>
+    <string name="ui_provider_antigravity_summary">ローカル Antigravity ACP エンジン</string>
+    <string name="ui_settings_acp_kernel_title">Antigravity カーネル</string>
+    <string name="ui_settings_acp_kernel_missing">未インストール</string>
+    <string name="ui_settings_acp_kernel_missing_summary">タップして公式 ARM64 カーネルをダウンロード</string>
+    <string name="ui_settings_acp_kernel_installed_summary">タップしてカーネルの更新を確認</string>
+    <string name="ui_settings_acp_kernel_unsupported">非対応</string>
+    <string name="ui_settings_acp_account_title">Google アカウント</string>
+    <string name="ui_settings_acp_auth_signed_in">ログイン済み</string>
+    <string name="ui_settings_acp_auth_signed_in_summary">タップしてログアウト</string>
+    <string name="ui_settings_acp_auth_signing_in">ログイン中</string>
+    <string name="ui_settings_acp_auth_waiting_browser">ブラウザで Google 認証を完了してください</string>
+    <string name="ui_settings_acp_auth_signed_out">未ログイン</string>
+    <string name="ui_settings_acp_auth_signed_out_summary">タップしてブラウザで Google ログイン</string>
+    <string name="ui_settings_acp_model_placeholder">空欄でデフォルトモデル</string>
+    <string name="ui_settings_acp_model_default_summary">空欄時は Antigravity のデフォルトモデルを使用</string>
+    <string name="ui_settings_acp_api_key_optional_title">Gemini API Key</string>
+    <string name="ui_settings_acp_api_key_optional_placeholder">任意。空欄時は Google アカウント認証を使用</string>
+    <string name="ui_settings_acp_sign_out_title">Antigravity からログアウト</string>
+    <string name="ui_settings_acp_sign_out_message">ログアウトすると、再度ブラウザで認証する必要があります。</string>
+    <string name="ui_settings_acp_sign_out_confirm">ログアウト</string>
 </resources>

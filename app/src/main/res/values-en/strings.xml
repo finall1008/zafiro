@@ -871,4 +871,24 @@
     <string name="hook_status_tripped">Tripped</string>
     <string name="hook_talk_to_agent">Ask the agent in chat to delete, reset, or edit this hook.</string>
     <string name="hook_cleanup_failed">Saved, but planted files could not be fully removed and may still take effect.</string>
+    <string name="ui_provider_antigravity_summary">Local Antigravity ACP engine</string>
+    <string name="ui_settings_acp_kernel_title">Antigravity Kernel</string>
+    <string name="ui_settings_acp_kernel_missing">Not installed</string>
+    <string name="ui_settings_acp_kernel_missing_summary">Tap to download the official ARM64 kernel</string>
+    <string name="ui_settings_acp_kernel_installed_summary">Tap to check for kernel updates</string>
+    <string name="ui_settings_acp_kernel_unsupported">Unsupported</string>
+    <string name="ui_settings_acp_account_title">Google Account</string>
+    <string name="ui_settings_acp_auth_signed_in">Signed in</string>
+    <string name="ui_settings_acp_auth_signed_in_summary">Tap to sign out</string>
+    <string name="ui_settings_acp_auth_signing_in">Signing in</string>
+    <string name="ui_settings_acp_auth_waiting_browser">Complete Google sign-in in your browser</string>
+    <string name="ui_settings_acp_auth_signed_out">Signed out</string>
+    <string name="ui_settings_acp_auth_signed_out_summary">Tap to sign in with Google in your browser</string>
+    <string name="ui_settings_acp_model_placeholder">Leave blank for default model</string>
+    <string name="ui_settings_acp_model_default_summary">Uses the Antigravity default model when blank</string>
+    <string name="ui_settings_acp_api_key_optional_title">Gemini API Key</string>
+    <string name="ui_settings_acp_api_key_optional_placeholder">Optional, uses Google account sign-in if empty</string>
+    <string name="ui_settings_acp_sign_out_title">Sign out of Antigravity</string>
+    <string name="ui_settings_acp_sign_out_message">You will need to authorize in the browser again to continue chatting.</string>
+    <string name="ui_settings_acp_sign_out_confirm">Sign out</string>
 </resources>

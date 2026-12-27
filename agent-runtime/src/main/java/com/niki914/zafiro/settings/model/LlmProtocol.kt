@@ -8,7 +8,11 @@ enum class LlmProtocol(val wireId: String) {
     // WHY: Gemini's OpenAI-compatible endpoint requires extra_content.google.thought_signature on assistant tool_calls (missing causes 400).
     GoogleOpenAi("google-openai"),
     OpenAiResponses("openai-responses"),
-    AnthropicMessages("anthropic-messages");
+    AnthropicMessages("anthropic-messages"),
+    AntigravityAcp("antigravity-acp");
+
+    val isAcp: Boolean
+        get() = this == AntigravityAcp
 
     companion object {
         val Default = OpenAiResponses

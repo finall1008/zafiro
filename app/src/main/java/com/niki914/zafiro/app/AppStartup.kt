@@ -2,6 +2,7 @@ package com.niki914.zafiro.app
 
 import android.app.Application
 import com.niki914.logging.Logger
+import com.niki914.zafiro.acp.AcpRuntimeManager
 import com.niki914.zafiro.api.McpService
 import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.conversation.ConversationRepo
@@ -34,6 +35,7 @@ internal object AppStartup {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun start(application: Application) {
+        AcpRuntimeManager.init(application)
         launchWarmups()
         watchProcess(application)
     }

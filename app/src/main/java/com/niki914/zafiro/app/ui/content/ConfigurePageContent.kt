@@ -53,6 +53,9 @@ fun ConfigurePageContent(
     onHideAddModelDialog: () -> Unit = {},
     onAddAvailableModel: (String) -> Unit = {},
     onRefreshModelCatalog: () -> Unit = {},
+    onDownloadAcpKernel: () -> Unit = {},
+    onStartAcpSignIn: () -> Unit = {},
+    onSignOutAcp: () -> Unit = {},
     requestedFocusField: ConfigureEditableField? = null,
     onRequestedFocusHandled: () -> Unit = {},
 ) {
@@ -90,28 +93,44 @@ fun ConfigurePageContent(
             onProxyChange = onProxyChange,
         )
 
-        ConfigureConnectionSettingsBlock(
-            uiState = uiState,
-            policy = policy,
-            fieldController = fieldController,
-            onEndpointOverrideChange = onEndpointOverrideChange,
-            onEndpointChange = onEndpointChange,
-            onModelChange = onModelChange,
-            onApiKeyChange = onApiKeyChange,
-            onToggleApiKeyVisibility = onToggleApiKeyVisibility,
-            onShowModelCatalogSheet = onShowModelCatalogSheet,
-            onShowAddModelDialog = onShowAddModelDialog,
-        )
+        if (uiState.isAcpConfig) {
+            ConfigureAcpSettingsBlock(
+                uiState = uiState,
+                fieldController = fieldController,
+                onDownloadKernel = onDownloadAcpKernel,
+                onStartSignIn = onStartAcpSignIn,
+                onSignOut = onSignOutAcp,
+                onModelChange = onModelChange,
+                onThinkingLevelSelected = onThinkingLevelSelected,
+                onApiKeyChange = onApiKeyChange,
+                onToggleApiKeyVisibility = onToggleApiKeyVisibility,
+                onShowModelCatalogSheet = onShowModelCatalogSheet,
+                onShowAddModelDialog = onShowAddModelDialog,
+            )
+        } else {
+            ConfigureConnectionSettingsBlock(
+                uiState = uiState,
+                policy = policy,
+                fieldController = fieldController,
+                onEndpointOverrideChange = onEndpointOverrideChange,
+                onEndpointChange = onEndpointChange,
+                onModelChange = onModelChange,
+                onApiKeyChange = onApiKeyChange,
+                onToggleApiKeyVisibility = onToggleApiKeyVisibility,
+                onShowModelCatalogSheet = onShowModelCatalogSheet,
+                onShowAddModelDialog = onShowAddModelDialog,
+            )
 
-        ConfigureProtocolSettingsBlock(
-            uiState = uiState,
-            fieldController = fieldController,
-            onSupportsImagesChange = onSupportsImagesChange,
-            onProtocolSelected = onProtocolSelected,
-            onThinkingLevelSelected = onThinkingLevelSelected,
-            onMaxTokensChange = onMaxTokensChange,
-            onContextWindowChange = onContextWindowChange,
-        )
+            ConfigureProtocolSettingsBlock(
+                uiState = uiState,
+                fieldController = fieldController,
+                onSupportsImagesChange = onSupportsImagesChange,
+                onProtocolSelected = onProtocolSelected,
+                onThinkingLevelSelected = onThinkingLevelSelected,
+                onMaxTokensChange = onMaxTokensChange,
+                onContextWindowChange = onContextWindowChange,
+            )
+        }
     }
 
     EndpointMismatchDialog(

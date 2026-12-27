@@ -833,4 +833,24 @@
     <string name="hook_status_tripped">متوقف‌شده</string>
     <string name="hook_talk_to_agent">برای حذف، بازنشانی یا ویرایش این هوک از عامل در گفتگو بخواهید.</string>
     <string name="hook_cleanup_failed">ذخیره شد، اما فایل‌های کاشته‌شده به‌طور کامل حذف نشدند و ممکن است همچنان فعال باشند.</string>
+    <string name="ui_provider_antigravity_summary">موتور محلی Antigravity ACP</string>
+    <string name="ui_settings_acp_kernel_title">هسته Antigravity</string>
+    <string name="ui_settings_acp_kernel_missing">نصب نشده</string>
+    <string name="ui_settings_acp_kernel_missing_summary">برای دانلود هسته رسمی ARM64 ضربه بزنید</string>
+    <string name="ui_settings_acp_kernel_installed_summary">برای بررسی به‌روزرسانی هسته ضربه بزنید</string>
+    <string name="ui_settings_acp_kernel_unsupported">پشتیبانی نمی‌شود</string>
+    <string name="ui_settings_acp_account_title">حساب Google</string>
+    <string name="ui_settings_acp_auth_signed_in">وارد شده</string>
+    <string name="ui_settings_acp_auth_signed_in_summary">برای خروج ضربه بزنید</string>
+    <string name="ui_settings_acp_auth_signing_in">در حال ورود</string>
+    <string name="ui_settings_acp_auth_waiting_browser">احراز هویت Google را در مرورگر کامل کنید</string>
+    <string name="ui_settings_acp_auth_signed_out">خارج شده</string>
+    <string name="ui_settings_acp_auth_signed_out_summary">برای ورود با Google در مرورگر ضربه بزنید</string>
+    <string name="ui_settings_acp_model_placeholder">برای مدل پیش‌فرض خالی بگذارید</string>
+    <string name="ui_settings_acp_model_default_summary">در صورت خالی بودن از مدل پیش‌فرض Antigravity استفاده می‌شود</string>
+    <string name="ui_settings_acp_api_key_optional_title">Gemini API Key</string>
+    <string name="ui_settings_acp_api_key_optional_placeholder">اختیاری، در صورت خالی بودن از ورود Google استفاده می‌شود</string>
+    <string name="ui_settings_acp_sign_out_title">خروج از Antigravity</string>
+    <string name="ui_settings_acp_sign_out_message">برای ادامه گفتگو باید دوباره در مرورگر مجوز دهید.</string>
+    <string name="ui_settings_acp_sign_out_confirm">خروج</string>
 </resources>

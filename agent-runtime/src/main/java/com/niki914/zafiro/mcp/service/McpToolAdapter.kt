@@ -46,6 +46,7 @@ class McpToolAdapter(
     fun buildServer(
         config: RuntimeMcpServiceConfig,
         customPyTools: List<RuntimeCustomPyTool> = emptyList(),
+        tenantContext: AgentTenantContext = AgentTenantContext(tenantId),
     ): Server {
         val server = Server(
             serverInfo = Implementation(
@@ -72,7 +73,7 @@ class McpToolAdapter(
                 description = tool.description,
                 inputSchema = schema,
             ) { request: CallToolRequest ->
-                executeTool(tool, request)
+                executeTool(tool, request, tenantContext)
             }
             registeredNames.add(tool.name)
         }
@@ -105,15 +106,19 @@ class McpToolAdapter(
                 description = pyTool.description,
                 inputSchema = schema,
             ) { request: CallToolRequest ->
-                executeCustomPyTool(pyTool, request)
+                executeCustomPyTool(pyTool, request, tenantContext)
             }
         }
 
         return server
     }
 
-    private suspend fun executeTool(tool: BuiltinTool, request: CallToolRequest): CallToolResult =
-        withContext(AgentTenantContext(tenantId)) {
+    private suspend fun executeTool(
+        tool: BuiltinTool,
+        request: CallToolRequest,
+        tenantContext: AgentTenantContext,
+    ): CallToolResult =
+        withContext(tenantContext) {
             val argsJson = request.arguments?.toString() ?: "{}"
             Logger.i(LOG_TAG, "tool invoke start: ${tool.name} args=$argsJson")
             val startTime = System.currentTimeMillis()
@@ -185,7 +190,8 @@ class McpToolAdapter(
     private suspend fun executeCustomPyTool(
         tool: LocalTool.Py,
         request: CallToolRequest,
-    ): CallToolResult = withContext(AgentTenantContext(tenantId)) {
+        tenantContext: AgentTenantContext,
+    ): CallToolResult = withContext(tenantContext) {
         val argsJson = request.arguments?.toString() ?: "{}"
         Logger.i(LOG_TAG, "custom python tool invoke start: ${tool.name} args=$argsJson")
         val startTime = System.currentTimeMillis()

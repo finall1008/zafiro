@@ -45,6 +45,7 @@ object ProviderSpecs {
         OpenRouterSpec,
         DeepSeekSpec,
         GoogleSpec,
+        AntigravitySpec,
         KimiSpec,
         BailianSpec,
         SiliconFlowSpec,
@@ -150,6 +151,21 @@ private data object GoogleSpec : ProviderSpec {
 
     // WHY: Google's OpenAI-compatible endpoint requires google-openai (not openai-chat-completions) to round-trip tool-call signatures.
     override val defaultProtocol: String = "google-openai"
+    override val iconRes: Int = R.drawable.gemini
+    override val tintIcon: Boolean = false
+    override val visualTokens: ProviderVisualTokens = ProviderVisualTokens(
+        button = ProviderButtonTokens(),
+    )
+}
+
+private data object AntigravitySpec : ProviderSpec {
+    override val id: String = "antigravity"
+    override val brandName: String = "Antigravity"
+    override val officialEndpoint: String = "acp://antigravity-cli"
+    override val exampleModelId: String = ""
+    override val allowsCustomEndpointInNewConfig: Boolean = false
+    override val defaultProtocol: String = "antigravity-acp"
+    override val summaryRes: Int = R.string.ui_provider_antigravity_summary
     override val iconRes: Int = R.drawable.gemini
     override val tintIcon: Boolean = false
     override val visualTokens: ProviderVisualTokens = ProviderVisualTokens(

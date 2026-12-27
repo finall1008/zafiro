@@ -1,17 +1,20 @@
 package com.niki914.zafiro.app.ui.content
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.niki914.uikit.dialog.ZafiroConfirmationDialog
 import com.niki914.uikit.dialog.ZafiroInputDialog
 import com.niki914.uikit.infra.nav.pageViewModel
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.model.ConfigureEffect
 import com.niki914.zafiro.app.ui.model.ConfigureIntent
@@ -35,6 +38,7 @@ fun SavedConfigDetailContent(
         key = "saved-config-detail:${page.configId ?: page.providerId}",
     )
     val uiState by viewModel.uiStateFlow.collectAsState()
+    val context = LocalContext.current
     var pendingFocusField by rememberSaveable {
         mutableStateOf<ConfigureEditableField?>(null)
     }
@@ -67,6 +71,14 @@ fun SavedConfigDetailContent(
                 ConfigureEffect.FocusEndpoint -> pendingFocusField = ConfigureEditableField.Endpoint
                 ConfigureEffect.FocusProxy -> pendingFocusField = ConfigureEditableField.Proxy
                 ConfigureEffect.FocusHeaders -> pendingFocusField = ConfigureEditableField.Headers
+
+                is ConfigureEffect.OpenBrowserUrl -> {
+                    runCatchingCancellable {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(effect.url))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    }
+                }
 
                 ConfigureEffect.OnboardingSaveSucceeded,
                 is ConfigureEffect.SaveFailed,
@@ -117,6 +129,9 @@ fun SavedConfigDetailContent(
             onHideModelCatalogSheet = { viewModel.sendIntent(ConfigureIntent.HideModelCatalogSheet) },
             onSelectCatalogModel = { viewModel.sendIntent(ConfigureIntent.SelectCatalogModel(it)) },
             onShowAddModelDialog = { viewModel.sendIntent(ConfigureIntent.ShowAddModelDialog) },
+            onDownloadAcpKernel = { viewModel.sendIntent(ConfigureIntent.DownloadAcpKernel) },
+            onStartAcpSignIn = { viewModel.sendIntent(ConfigureIntent.StartAcpSignIn) },
+            onSignOutAcp = { viewModel.sendIntent(ConfigureIntent.SignOutAcp) },
         )
 
         EndpointMismatchDialog(
@@ -200,6 +215,9 @@ private fun SavedConfigDetailContentBody(
     onHideModelCatalogSheet: () -> Unit = {},
     onSelectCatalogModel: (String) -> Unit = {},
     onShowAddModelDialog: () -> Unit = {},
+    onDownloadAcpKernel: () -> Unit = {},
+    onStartAcpSignIn: () -> Unit = {},
+    onSignOutAcp: () -> Unit = {},
 ) {
     // WHY: existing configs allow endpoint edits, while new configs follow provider policy.
     val policy = if (!showEndpointOverrideToggle) {
@@ -229,28 +247,44 @@ private fun SavedConfigDetailContentBody(
             onProxyChange = onProxyChange,
         )
 
-        ConfigureConnectionSettingsBlock(
-            uiState = uiState,
-            policy = policy,
-            fieldController = fieldController,
-            onEndpointOverrideChange = onEndpointOverrideChange,
-            onEndpointChange = onEndpointChange,
-            onModelChange = onModelChange,
-            onApiKeyChange = onApiKeyChange,
-            onToggleApiKeyVisibility = onToggleApiKeyVisibility,
-            onHeadersChange = onHeadersChange,
-            onShowModelCatalogSheet = onShowModelCatalogSheet,
-            onShowAddModelDialog = onShowAddModelDialog,
-        )
+        if (uiState.isAcpConfig) {
+            ConfigureAcpSettingsBlock(
+                uiState = uiState,
+                fieldController = fieldController,
+                onDownloadKernel = onDownloadAcpKernel,
+                onStartSignIn = onStartAcpSignIn,
+                onSignOut = onSignOutAcp,
+                onModelChange = onModelChange,
+                onThinkingLevelSelected = onThinkingLevelSelected,
+                onApiKeyChange = onApiKeyChange,
+                onToggleApiKeyVisibility = onToggleApiKeyVisibility,
+                onShowModelCatalogSheet = onShowModelCatalogSheet,
+                onShowAddModelDialog = onShowAddModelDialog,
+            )
+        } else {
+            ConfigureConnectionSettingsBlock(
+                uiState = uiState,
+                policy = policy,
+                fieldController = fieldController,
+                onEndpointOverrideChange = onEndpointOverrideChange,
+                onEndpointChange = onEndpointChange,
+                onModelChange = onModelChange,
+                onApiKeyChange = onApiKeyChange,
+                onToggleApiKeyVisibility = onToggleApiKeyVisibility,
+                onHeadersChange = onHeadersChange,
+                onShowModelCatalogSheet = onShowModelCatalogSheet,
+                onShowAddModelDialog = onShowAddModelDialog,
+            )
 
-        ConfigureProtocolSettingsBlock(
-            uiState = uiState,
-            fieldController = fieldController,
-            onSupportsImagesChange = onSupportsImagesChange,
-            onProtocolSelected = onProtocolSelected,
-            onThinkingLevelSelected = onThinkingLevelSelected,
-            onMaxTokensChange = onMaxTokensChange,
-            onContextWindowChange = onContextWindowChange,
-        )
+            ConfigureProtocolSettingsBlock(
+                uiState = uiState,
+                fieldController = fieldController,
+                onSupportsImagesChange = onSupportsImagesChange,
+                onProtocolSelected = onProtocolSelected,
+                onThinkingLevelSelected = onThinkingLevelSelected,
+                onMaxTokensChange = onMaxTokensChange,
+                onContextWindowChange = onContextWindowChange,
+            )
+        }
     }
 }

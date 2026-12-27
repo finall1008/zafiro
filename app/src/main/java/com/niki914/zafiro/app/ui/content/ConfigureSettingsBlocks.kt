@@ -244,7 +244,7 @@ internal fun ConfigureConnectionSettingsBlock(
 }
 
 @Composable
-private fun ModelCatalogButton(
+internal fun ModelCatalogButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
@@ -264,7 +264,7 @@ private fun ModelCatalogButton(
 }
 
 @Composable
-private fun ModelAddButton(
+internal fun ModelAddButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
@@ -387,8 +387,10 @@ internal fun ConfigureProtocolSettingsBlock(
         }
     }
 
-    // WHY: DeepSeek shares the openai-chat-completions protocol, so it is omitted from new selections while remaining valid in stored configs.
-    val selectableProtocols = LlmProtocol.entries.filter { it != LlmProtocol.DeepSeek }
+    // WHY: DeepSeek shares openai-chat-completions and AntigravityAcp uses its own provider form, so both are omitted from HTTP protocol choices.
+    val selectableProtocols = LlmProtocol.entries.filter {
+        it != LlmProtocol.DeepSeek && !it.isAcp
+    }
     ZafiroSingleChoiceDialog(
         visible = showProtocolDialog,
         onDismissRequest = { showProtocolDialog = false },

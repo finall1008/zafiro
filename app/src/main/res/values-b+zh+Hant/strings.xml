@@ -816,4 +816,24 @@
     <string name="hook_status_tripped">已熔斷</string>
     <string name="hook_talk_to_agent">刪除、重置或改程式碼，請在對話裡告訴 Agent</string>
     <string name="hook_cleanup_failed">已儲存，但種植檔案未能完全刪除，可能仍會生效。</string>
+    <string name="ui_provider_antigravity_summary">本地 Antigravity ACP 引擎</string>
+    <string name="ui_settings_acp_kernel_title">Antigravity 核心</string>
+    <string name="ui_settings_acp_kernel_missing">未安裝</string>
+    <string name="ui_settings_acp_kernel_missing_summary">點擊從官方來源下載 ARM64 核心</string>
+    <string name="ui_settings_acp_kernel_installed_summary">點擊檢查並更新官方核心</string>
+    <string name="ui_settings_acp_kernel_unsupported">不支援</string>
+    <string name="ui_settings_acp_account_title">Google 帳號</string>
+    <string name="ui_settings_acp_auth_signed_in">已登入</string>
+    <string name="ui_settings_acp_auth_signed_in_summary">點擊登出帳號</string>
+    <string name="ui_settings_acp_auth_signing_in">登入中</string>
+    <string name="ui_settings_acp_auth_waiting_browser">請在瀏覽器完成 Google 授權</string>
+    <string name="ui_settings_acp_auth_signed_out">未登入</string>
+    <string name="ui_settings_acp_auth_signed_out_summary">點擊跳轉瀏覽器登入 Google 帳號</string>
+    <string name="ui_settings_acp_model_placeholder">留空使用預設模型</string>
+    <string name="ui_settings_acp_model_default_summary">留空將跟隨 Antigravity 預設模型</string>
+    <string name="ui_settings_acp_api_key_optional_title">Gemini API Key</string>
+    <string name="ui_settings_acp_api_key_optional_placeholder">選填，不填則使用 Google 帳號授權</string>
+    <string name="ui_settings_acp_sign_out_title">登出 Antigravity 帳號</string>
+    <string name="ui_settings_acp_sign_out_message">登出後需要重新在瀏覽器授權才能繼續對話。</string>
+    <string name="ui_settings_acp_sign_out_confirm">登出</string>
 </resources>

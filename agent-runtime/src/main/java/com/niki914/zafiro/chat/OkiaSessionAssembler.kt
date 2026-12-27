@@ -274,6 +274,7 @@ internal class OkiaSessionAssembler(
 
             LlmProtocol.OpenAiResponses -> "https://api.openai.com/v1/responses"
             LlmProtocol.AnthropicMessages -> "https://api.anthropic.com/v1/messages"
+            LlmProtocol.AntigravityAcp -> ""
         }
     }
 
@@ -287,6 +288,8 @@ internal class OkiaSessionAssembler(
 
         LlmProtocol.OpenAiResponses -> OpenAIResponsesProtocol()
         LlmProtocol.AnthropicMessages -> AnthropicMessagesProtocol()
+        LlmProtocol.AntigravityAcp ->
+            error("AntigravityAcp uses AcpSessionBackend instead of Okia wire protocol")
     }
 
     suspend fun generateSummary(
@@ -330,6 +333,7 @@ internal class OkiaSessionAssembler(
     }
 
     fun validateLlmConfig(config: RuntimeLlmConfig) {
+        if (LlmProtocol.fromWire(config.protocol).isAcp) return
         if (config.endpoint.isBlank() || config.model.isBlank()) {
             throw LlmConfigRequiredException()
         }

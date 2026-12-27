@@ -1,5 +1,7 @@
 package com.niki914.zafiro.app.ui.route
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -7,7 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.niki914.uikit.infra.nav.pageViewModel
+import com.niki914.zafiro.api.util.runCatchingCancellable
 import com.niki914.zafiro.app.ui.content.ConfigureEditableField
 import com.niki914.zafiro.app.ui.content.ConfigurePageContent
 import com.niki914.zafiro.app.ui.model.ConfigureEffect
@@ -28,6 +32,7 @@ internal fun ConfigurePageRoute(
     )
     val uiState by viewModel.uiStateFlow.collectAsState()
     val colors = providerButtonColors(uiState.providerSpec)
+    val context = LocalContext.current
     var pendingFocusField by rememberSaveable {
         mutableStateOf<ConfigureEditableField?>(null)
     }
@@ -68,6 +73,14 @@ internal fun ConfigurePageRoute(
 
                 ConfigureEffect.FocusHeaders -> Unit
 
+                is ConfigureEffect.OpenBrowserUrl -> {
+                    runCatchingCancellable {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(effect.url))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    }
+                }
+
                 is ConfigureEffect.SaveFailed -> Unit
             }
         }
@@ -103,6 +116,9 @@ internal fun ConfigurePageRoute(
         onToggleApiKeyVisibility = {
             viewModel.sendIntent(ConfigureIntent.ToggleApiKeyVisibility)
         },
+        onProxyChange = { value ->
+            viewModel.sendIntent(ConfigureIntent.UpdateProxy(value))
+        },
         onMaxTokensChange = { value ->
             viewModel.sendIntent(ConfigureIntent.UpdateMaxTokens(value))
         },
@@ -116,6 +132,9 @@ internal fun ConfigurePageRoute(
         onHideAddModelDialog = { viewModel.sendIntent(ConfigureIntent.HideAddModelDialog) },
         onAddAvailableModel = { viewModel.sendIntent(ConfigureIntent.AddAvailableModel(it)) },
         onRefreshModelCatalog = { viewModel.sendIntent(ConfigureIntent.RefreshModelCatalog) },
+        onDownloadAcpKernel = { viewModel.sendIntent(ConfigureIntent.DownloadAcpKernel) },
+        onStartAcpSignIn = { viewModel.sendIntent(ConfigureIntent.StartAcpSignIn) },
+        onSignOutAcp = { viewModel.sendIntent(ConfigureIntent.SignOutAcp) },
         requestedFocusField = pendingFocusField,
         onRequestedFocusHandled = {
             pendingFocusField = null

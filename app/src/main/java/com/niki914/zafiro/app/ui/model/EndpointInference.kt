@@ -26,9 +26,11 @@ internal object EndpointInference {
 
         LlmProtocol.OpenAiResponses -> "/responses"
         LlmProtocol.AnthropicMessages -> "/messages"
+        LlmProtocol.AntigravityAcp -> ""
     }
 
     fun endpointMatchesProtocol(endpoint: String, protocol: LlmProtocol): Boolean {
+        if (protocol.isAcp) return true
         val e = endpoint.trim().trimEnd('/')
         if (e.isBlank()) return false
         if (isDeepSeekHost(e)) {
@@ -38,6 +40,7 @@ internal object EndpointInference {
 
                 LlmProtocol.OpenAiResponses -> e.endsWith("/responses")
                 LlmProtocol.AnthropicMessages -> e.endsWith("/anthropic/v1/messages")
+                LlmProtocol.AntigravityAcp -> true
             }
         }
         return when (protocol) {
@@ -46,11 +49,13 @@ internal object EndpointInference {
 
             LlmProtocol.OpenAiResponses -> e.endsWith("/responses")
             LlmProtocol.AnthropicMessages -> e.endsWith("/v1/messages")
+            LlmProtocol.AntigravityAcp -> true
         }
     }
 
     // WHY: Anthropic wire format requires /v1 (DeepSeek uses /anthropic/v1/messages); version segments are preserved while replacing only the API tail.
     fun replaceSuffix(currentEndpoint: String, protocol: LlmProtocol): String {
+        if (protocol.isAcp) return currentEndpoint
         val e = currentEndpoint.trim().trimEnd('/')
         if (e.isBlank()) return e
         if (isDeepSeekHost(e)) {
@@ -60,6 +65,7 @@ internal object EndpointInference {
                 LlmProtocol.OpenAiResponses -> "$base/responses"
                 LlmProtocol.OpenAiChatCompletions, LlmProtocol.DeepSeek, LlmProtocol.GoogleOpenAi ->
                     "$base/chat/completions"
+                LlmProtocol.AntigravityAcp -> currentEndpoint
             }
         }
         val remainder = KNOWN_API_TAILS.firstOrNull { e.endsWith(it) }
@@ -75,6 +81,7 @@ internal object EndpointInference {
     }
 
     fun modelsUrl(currentEndpoint: String, protocol: LlmProtocol): String? {
+        if (protocol.isAcp) return null
         val e = currentEndpoint.trim().trimEnd('/')
         if (e.isBlank()) return null
         if (isDeepSeekHost(e)) {

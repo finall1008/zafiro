@@ -7,6 +7,11 @@ import androidx.lifecycle.viewModelScope
 import com.niki914.logging.Logger
 import com.niki914.okia.message.ThinkingLevel
 import com.niki914.uikit.base.ComposeMVIViewModel
+import com.niki914.zafiro.acp.AcpAuthState
+import com.niki914.zafiro.acp.AcpConfigOption
+import com.niki914.zafiro.acp.AcpDownloadState
+import com.niki914.zafiro.acp.AcpKernelState
+import com.niki914.zafiro.acp.AcpRuntimeManager
 import com.niki914.zafiro.app.R
 import com.niki914.zafiro.app.ui.settings.form.buildFormSpec
 import com.niki914.zafiro.repo.AvailableModelItem
@@ -118,7 +123,14 @@ data class ConfigureUiState(
     val catalogFetchStatus: ModelCatalogFetchStatus = ModelCatalogFetchStatus.Idle,
     val showModelCatalogSheet: Boolean = false,
     val showAddModelDialog: Boolean = false,
-)
+    val acpKernelState: AcpKernelState = AcpKernelState.Missing,
+    val acpDownloadState: AcpDownloadState = AcpDownloadState.Idle,
+    val acpAuthState: AcpAuthState = AcpAuthState.SignedOut,
+    val acpNotice: String? = null,
+) {
+    val isAcpConfig: Boolean
+        get() = LlmProtocol.fromWire(protocolWireId).isAcp
+}
 
 enum class ModelCatalogFetchStatus {
     Idle,
@@ -214,6 +226,10 @@ sealed interface ConfigureIntent {
     data object RefreshModelCatalog : ConfigureIntent
     data object ConfirmEndpointMismatch : ConfigureIntent
     data object CancelEndpointMismatch : ConfigureIntent
+    data object DownloadAcpKernel : ConfigureIntent
+    data object StartAcpSignIn : ConfigureIntent
+    data object SignOutAcp : ConfigureIntent
+    data object RefreshAcpModels : ConfigureIntent
 }
 
 sealed interface ConfigureEffect {
@@ -227,6 +243,7 @@ sealed interface ConfigureEffect {
     data object FocusProxy : ConfigureEffect
     data object FocusHeaders : ConfigureEffect
     data object ConfigDeleted : ConfigureEffect
+    data class OpenBrowserUrl(val url: String) : ConfigureEffect
 }
 
 data class EndpointMismatch(
@@ -281,6 +298,33 @@ class ConfigureViewModel internal constructor(
         viewModelScope.launch {
             dependencies.revisions.collect {
                 refreshSavedConfigs()
+            }
+        }
+        viewModelScope.launch {
+            AcpRuntimeManager.kernelState.collect { state ->
+                updateState { copy(acpKernelState = state) }
+            }
+        }
+        viewModelScope.launch {
+            AcpRuntimeManager.downloadState.collect { state ->
+                updateState { copy(acpDownloadState = state) }
+            }
+        }
+        viewModelScope.launch {
+            AcpRuntimeManager.authState.collect { state ->
+                updateState { copy(acpAuthState = state) }
+            }
+        }
+        viewModelScope.launch {
+            AcpRuntimeManager.configOptions.collect { options ->
+                applyAcpConfigOptions(options)
+            }
+        }
+        viewModelScope.launch {
+            AcpRuntimeManager.openBrowserUrls.collect { url ->
+                if (currentState.isAcpConfig) {
+                    sendEffect(ConfigureEffect.OpenBrowserUrl(url))
+                }
             }
         }
     }
@@ -441,6 +485,10 @@ class ConfigureViewModel internal constructor(
             }
 
             ConfigureIntent.RefreshModelCatalog -> refreshModelCatalog()
+            ConfigureIntent.DownloadAcpKernel -> downloadAcpKernel()
+            ConfigureIntent.StartAcpSignIn -> startAcpSignIn()
+            ConfigureIntent.SignOutAcp -> signOutAcp()
+            ConfigureIntent.RefreshAcpModels -> refreshAcpModels()
         }
     }
 
@@ -468,7 +516,18 @@ class ConfigureViewModel internal constructor(
             }
             // WHY: record initializedKey only after load succeeds so failed loads can retry on re-entry.
             initializedKey = key
-            scheduleCatalogFetch(immediate = true)
+            if (currentState.isAcpConfig) {
+                runCatchingCancellable { AcpRuntimeManager.refreshLocalState() }
+                applyAcpConfigOptions(AcpRuntimeManager.configOptions.value)
+                if (currentState.acpKernelState is AcpKernelState.Installed &&
+                    currentState.acpAuthState is AcpAuthState.SignedIn &&
+                    currentState.availableModels.isEmpty()
+                ) {
+                    viewModelScope.launch { refreshAcpModels() }
+                }
+            } else {
+                scheduleCatalogFetch(immediate = true)
+            }
         }.onFailure { throwable ->
             val message = throwable.message ?: throwable::class.java.simpleName
             Logger.w(LOG_TAG, "initialize failed scene=$scene reason=$message")
@@ -641,6 +700,7 @@ class ConfigureViewModel internal constructor(
 
     // WHY: debounces catalog fetch by 50ms, deduplicates by endpoint/key/protocol, and backfills modelInput only when blank.
     private fun scheduleCatalogFetch(immediate: Boolean = false) {
+        if (currentState.isAcpConfig) return
         val delayMs = if (immediate) 0L else CATALOG_DEBOUNCE_MS
         catalogDebouncer.debounce(delayMs) {
             val state = currentState
@@ -702,6 +762,10 @@ class ConfigureViewModel internal constructor(
     }
 
     private suspend fun refreshModelCatalog() {
+        if (currentState.isAcpConfig) {
+            refreshAcpModels()
+            return
+        }
         if (currentState.catalogFetchStatus == ModelCatalogFetchStatus.Loading) return
         updateState { copy(catalogFetchStatus = ModelCatalogFetchStatus.Loading) }
         val state = currentState
@@ -857,6 +921,10 @@ class ConfigureViewModel internal constructor(
 
     private suspend fun handleSave() {
         if (!validate()) return
+        if (currentState.isAcpConfig) {
+            saveConfig()
+            return
+        }
         val currentProtocol = LlmProtocol.fromWire(currentState.protocolWireId)
         val currentEndpoint = currentState.endpointInput.trim()
         if (EndpointInference.endpointMatchesProtocol(currentEndpoint, currentProtocol)) {
@@ -1052,6 +1120,104 @@ class ConfigureViewModel internal constructor(
     private fun newConfigId(): String {
         return "cfg-" + UUID.randomUUID().toString().replace("-", "").take(12)
     }
+
+    private fun downloadAcpKernel() {
+        if (currentState.acpDownloadState is AcpDownloadState.Downloading) return
+        val proxy = currentState.proxyInput.trim()
+        updateState { copy(acpNotice = null) }
+        viewModelScope.launch {
+            AcpRuntimeManager.downloadKernel(proxy).onSuccess {
+                updateState { copy(acpNotice = null) }
+            }.onFailure { err ->
+                updateState { copy(acpNotice = err.message) }
+            }
+        }
+    }
+
+    private fun startAcpSignIn() {
+        val current = currentState
+        val proxy = current.proxyInput.trim()
+        val apiKey = current.apiKeyInput.trim()
+        updateState { copy(acpNotice = null) }
+        AcpRuntimeManager.launchOAuthLogin(
+            proxyUrl = proxy,
+            apiKey = apiKey,
+        ) { result ->
+            viewModelScope.launch {
+                result.onSuccess { options ->
+                    applyAcpConfigOptions(options)
+                    updateState { copy(acpNotice = null) }
+                }.onFailure { err ->
+                    updateState { copy(acpNotice = err.message) }
+                }
+            }
+        }
+    }
+
+    private fun signOutAcp() {
+        updateState { copy(acpNotice = null) }
+        viewModelScope.launch {
+            AcpRuntimeManager.signOut().onFailure { err ->
+                updateState { copy(acpNotice = err.message) }
+            }
+        }
+    }
+
+    private suspend fun refreshAcpModels() {
+        if (currentState.catalogFetchStatus == ModelCatalogFetchStatus.Loading) return
+        updateState { copy(catalogFetchStatus = ModelCatalogFetchStatus.Loading, acpNotice = null) }
+        val result = AcpRuntimeManager.refreshConfigOptions(
+            proxyUrl = currentState.proxyInput.trim(),
+            apiKey = currentState.apiKeyInput.trim(),
+        )
+        result.onSuccess { options ->
+            val ids = AcpRuntimeManager.availableModelChoices(options).map { it.value }
+            applyAcpConfigOptions(options)
+            updateState {
+                copy(
+                    catalogFetchStatus = if (ids.isNotEmpty()) {
+                        ModelCatalogFetchStatus.Success
+                    } else {
+                        ModelCatalogFetchStatus.Failure
+                    },
+                )
+            }
+        }.onFailure { err ->
+            updateState {
+                copy(
+                    catalogFetchStatus = ModelCatalogFetchStatus.Failure,
+                    acpNotice = err.message,
+                )
+            }
+        }
+    }
+
+    private fun applyAcpConfigOptions(options: List<AcpConfigOption>) {
+        if (!currentState.isAcpConfig || options.isEmpty()) return
+        val ids = AcpRuntimeManager.availableModelChoices(options)
+            .map { it.value.trim() }
+            .filter(String::isNotBlank)
+        if (ids.isEmpty()) return
+        updateState {
+            val merged = mergeAvailableModelsWithRemote(availableModels, ids)
+            copy(
+                modelCatalog = ids,
+                availableModels = merged,
+                modelInput = modelInput.ifBlank { ids.first() },
+            )
+        }
+        val editingId = currentState.editingConfigId
+        if (editingId != null) {
+            val modelsToPersist = currentState.availableModels
+            viewModelScope.launch {
+                runCatchingCancellable {
+                    dependencies.updateAvailableModels(editingId, modelsToPersist)
+                }.onFailure { err ->
+                    Logger.w(LOG_TAG, "auto-persist ACP models failed: ${err.message}")
+                }
+            }
+        }
+    }
 }
 
 private fun ConfigureUiState.toSavedLlmConfig(): SavedLlmConfig {
@@ -1113,6 +1279,9 @@ private enum class ConfigureFieldTarget {
 }
 
 private fun ConfigureUiState.firstInvalidField(): ConfigureFieldTarget? {
+    if (isAcpConfig) {
+        return if (!isValidProxy(proxyInput)) ConfigureFieldTarget.Proxy else null
+    }
     return when {
         apiKeyInput.trim().isBlank() -> ConfigureFieldTarget.ApiKey
         modelInput.trim().isBlank() -> ConfigureFieldTarget.Model

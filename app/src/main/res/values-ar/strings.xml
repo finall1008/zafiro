@@ -841,4 +841,24 @@
     <string name="hook_status_tripped">متوقف</string>
     <string name="hook_talk_to_agent">اطلب من الوكيل في المحادثة حذف هذا الخطاف أو إعادة تعيينه أو تعديله.</string>
     <string name="hook_cleanup_failed">تم الحفظ، لكن لم تُحذف الملفات المزروعة بالكامل وقد تظل مفعّلة.</string>
+    <string name="ui_provider_antigravity_summary">محرك Antigravity ACP محلي</string>
+    <string name="ui_settings_acp_kernel_title">نواة Antigravity</string>
+    <string name="ui_settings_acp_kernel_missing">غير مثبتة</string>
+    <string name="ui_settings_acp_kernel_missing_summary">انقر لتنزيل نواة ARM64 الرسمية</string>
+    <string name="ui_settings_acp_kernel_installed_summary">انقر للتحقق من تحديثات النواة</string>
+    <string name="ui_settings_acp_kernel_unsupported">غير مدعوم</string>
+    <string name="ui_settings_acp_account_title">حساب Google</string>
+    <string name="ui_settings_acp_auth_signed_in">تم تسجيل الدخول</string>
+    <string name="ui_settings_acp_auth_signed_in_summary">انقر لتسجيل الخروج</string>
+    <string name="ui_settings_acp_auth_signing_in">جارٍ تسجيل الدخول</string>
+    <string name="ui_settings_acp_auth_waiting_browser">أكمل تفويض Google في المتصفح</string>
+    <string name="ui_settings_acp_auth_signed_out">غير مسجل</string>
+    <string name="ui_settings_acp_auth_signed_out_summary">انقر لتسجيل الدخول بحساب Google في المتصفح</string>
+    <string name="ui_settings_acp_model_placeholder">اتركه فارغاً للنموذج الافتراضي</string>
+    <string name="ui_settings_acp_model_default_summary">يستخدم نموذج Antigravity الافتراضي عند تركه فارغاً</string>
+    <string name="ui_settings_acp_api_key_optional_title">Gemini API Key</string>
+    <string name="ui_settings_acp_api_key_optional_placeholder">اختياري، يُستخدم حساب Google عند تركه فارغاً</string>
+    <string name="ui_settings_acp_sign_out_title">تسجيل الخروج من Antigravity</string>
+    <string name="ui_settings_acp_sign_out_message">ستحتاج إلى إعادة التفويض عبر المتصفح لمواصلة المحادثة.</string>
+    <string name="ui_settings_acp_sign_out_confirm">تسجيل الخروج</string>
 </resources>

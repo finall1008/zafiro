@@ -833,4 +833,24 @@
     <string name="hook_status_tripped">Detenido</string>
     <string name="hook_talk_to_agent">Pide al agente en el chat que elimine, restablezca o edite este hook.</string>
     <string name="hook_cleanup_failed">Guardado, pero los archivos plantados no se eliminaron por completo y pueden seguir activos.</string>
+    <string name="ui_provider_antigravity_summary">Motor local Antigravity ACP</string>
+    <string name="ui_settings_acp_kernel_title">Núcleo Antigravity</string>
+    <string name="ui_settings_acp_kernel_missing">No instalado</string>
+    <string name="ui_settings_acp_kernel_missing_summary">Pulsa para descargar el núcleo ARM64 oficial</string>
+    <string name="ui_settings_acp_kernel_installed_summary">Pulsa para buscar actualizaciones del núcleo</string>
+    <string name="ui_settings_acp_kernel_unsupported">No compatible</string>
+    <string name="ui_settings_acp_account_title">Cuenta de Google</string>
+    <string name="ui_settings_acp_auth_signed_in">Conectado</string>
+    <string name="ui_settings_acp_auth_signed_in_summary">Pulsa para cerrar sesión</string>
+    <string name="ui_settings_acp_auth_signing_in">Iniciando sesión</string>
+    <string name="ui_settings_acp_auth_waiting_browser">Completa la autorización de Google en el navegador</string>
+    <string name="ui_settings_acp_auth_signed_out">Desconectado</string>
+    <string name="ui_settings_acp_auth_signed_out_summary">Pulsa para iniciar sesión con Google en el navegador</string>
+    <string name="ui_settings_acp_model_placeholder">Dejar vacío para el modelo predeterminado</string>
+    <string name="ui_settings_acp_model_default_summary">Usa el modelo predeterminado de Antigravity si está vacío</string>
+    <string name="ui_settings_acp_api_key_optional_title">Gemini API Key</string>
+    <string name="ui_settings_acp_api_key_optional_placeholder">Opcional, usa la cuenta de Google si está vacío</string>
+    <string name="ui_settings_acp_sign_out_title">Cerrar sesión en Antigravity</string>
+    <string name="ui_settings_acp_sign_out_message">Tendrás que volver a autorizar en el navegador para seguir conversando.</string>
+    <string name="ui_settings_acp_sign_out_confirm">Cerrar sesión</string>
 </resources>

@@ -789,4 +789,24 @@
     <string name="hook_status_tripped">Отключён</string>
     <string name="hook_talk_to_agent">Попросите агента в чате удалить, сбросить или изменить этот хук.</string>
     <string name="hook_cleanup_failed">Сохранено, но внедрённые файлы не были полностью удалены и могут продолжать действовать.</string>
+    <string name="ui_provider_antigravity_summary">Локальный движок Antigravity ACP</string>
+    <string name="ui_settings_acp_kernel_title">Ядро Antigravity</string>
+    <string name="ui_settings_acp_kernel_missing">Не установлено</string>
+    <string name="ui_settings_acp_kernel_missing_summary">Нажмите для загрузки официального ядра ARM64</string>
+    <string name="ui_settings_acp_kernel_installed_summary">Нажмите для проверки обновлений ядра</string>
+    <string name="ui_settings_acp_kernel_unsupported">Не поддерживается</string>
+    <string name="ui_settings_acp_account_title">Аккаунт Google</string>
+    <string name="ui_settings_acp_auth_signed_in">Вход выполнен</string>
+    <string name="ui_settings_acp_auth_signed_in_summary">Нажмите для выхода</string>
+    <string name="ui_settings_acp_auth_signing_in">Вход</string>
+    <string name="ui_settings_acp_auth_waiting_browser">Завершите вход Google в браузере</string>
+    <string name="ui_settings_acp_auth_signed_out">Не выполнен</string>
+    <string name="ui_settings_acp_auth_signed_out_summary">Нажмите для входа через Google в браузере</string>
+    <string name="ui_settings_acp_model_placeholder">Оставьте пустым для модели по умолчанию</string>
+    <string name="ui_settings_acp_model_default_summary">Использует модель Antigravity по умолчанию</string>
+    <string name="ui_settings_acp_api_key_optional_title">Gemini API Key</string>
+    <string name="ui_settings_acp_api_key_optional_placeholder">Необязательно, иначе используется вход Google</string>
+    <string name="ui_settings_acp_sign_out_title">Выйти из Antigravity</string>
+    <string name="ui_settings_acp_sign_out_message">Для продолжения чата потребуется повторная авторизация в браузере.</string>
+    <string name="ui_settings_acp_sign_out_confirm">Выйти</string>
 </resources>
