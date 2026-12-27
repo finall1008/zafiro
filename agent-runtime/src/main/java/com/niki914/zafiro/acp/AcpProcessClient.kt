@@ -100,7 +100,6 @@ internal class AcpProcessClient(
             )
         val homeDir = AcpKernelManager.ensureEnvironment(context)
         val binDir = AcpKernelManager.binDir(context)
-        val urlSignalFile = AcpKernelManager.openUrlSignalFile(context)
         val tmpDir = AcpKernelManager.tempDir(context).apply { mkdirs() }
         val certFile = AcpKernelManager.ensureCaCertFile(context)
 
@@ -112,7 +111,6 @@ internal class AcpProcessClient(
                 env["HOME"] = homeDir.absolutePath
                 env["TMPDIR"] = tmpDir.absolutePath
                 env["SSL_CERT_FILE"] = certFile.absolutePath
-                env["ZAFIRO_ACP_URL_FILE"] = urlSignalFile.absolutePath
                 env["PATH"] = "${binDir.absolutePath}:/product/bin:/system_ext/bin:/system/bin:/system/xbin:/vendor/bin"
                 env["TERM"] = "xterm-256color"
                 env["LANG"] = "en_US.UTF-8"

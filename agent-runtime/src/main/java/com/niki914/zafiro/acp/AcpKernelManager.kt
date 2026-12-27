@@ -64,8 +64,6 @@ object AcpKernelManager {
 
     fun binDir(context: Context): File = File(homeDir(context), "bin")
 
-    fun openUrlSignalFile(context: Context): File = File(context.filesDir, "acp/open_url.txt")
-
     fun tempDir(context: Context): File = File(context.cacheDir, "acp-tmp")
 
     fun ensureEnvironment(context: Context): File {
@@ -89,26 +87,21 @@ object AcpKernelManager {
         return home
     }
 
-    // WHY: agy acp invokes xdg-open on PATH for both local onboarding and Google OAuth; writing the URL to a signal file lets Zafiro launch Android's browser for every hop.
+    // WHY: Android 10+ SELinux denies execve on regular files inside app_data_file; symlinking xdg-open to /system/bin/sh lets agy's cmd.Start() succeed without root while AcpOAuthBridge handles browser launch.
     private fun ensureXdgOpenStub(binDir: File) {
-        val scriptFile = File(binDir, "xdg-open")
-        val content = "#!/system/bin/sh\n" +
-            "if [ -n \"\$ZAFIRO_ACP_URL_FILE\" ] && [ -n \"\$1\" ]; then\n" +
-            "  printf '%s\\n' \"\$1\" > \"\$ZAFIRO_ACP_URL_FILE\"\n" +
-            "fi\n" +
-            "exit 0\n"
+        val target = listOf("/system/bin/sh", "/system/bin/true")
+            .firstOrNull { File(it).exists() } ?: return
+        val linkPath = File(binDir, "xdg-open").toPath()
+        val targetPath = File(target).toPath()
         runCatchingCancellable {
-            if (Files.isSymbolicLink(scriptFile.toPath())) {
-                Files.deleteIfExists(scriptFile.toPath())
+            val alreadyLinked = Files.isSymbolicLink(linkPath) &&
+                runCatchingCancellable { Files.readSymbolicLink(linkPath) }.getOrNull() == targetPath
+            if (!alreadyLinked) {
+                Files.deleteIfExists(linkPath)
+                Files.createSymbolicLink(linkPath, targetPath)
             }
-            val existing = if (scriptFile.isFile) scriptFile.readText(Charsets.UTF_8) else ""
-            if (existing != content) {
-                scriptFile.writeText(content, Charsets.UTF_8)
-            }
-            scriptFile.setReadable(true, false)
-            scriptFile.setExecutable(true, false)
         }.onFailure { err ->
-            Logger.w(LOG_TAG, "failed to create xdg-open wrapper: ${err.message}")
+            Logger.w(LOG_TAG, "failed to create xdg-open symlink: ${err.message}")
         }
     }
 

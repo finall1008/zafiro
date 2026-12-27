@@ -20,14 +20,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
-import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 object AcpRuntimeManager {
     private const val LOG_TAG = "niki914_zafiro_AcpRuntimeManager"
-    private val LOG_AUTH_URL_REGEX = Regex(
-        """Opening browser for Google sign-in:\s*(https?://[^\s"'<>]+)|https://accounts\.google\.com/[^\s"'<>]+""",
-    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val daemonMutex = Mutex()
@@ -182,14 +178,13 @@ object AcpRuntimeManager {
         onAuthUrl: (String) -> Unit = {},
     ): Result<List<AcpConfigOption>> = authMutex.withLock {
         val ctx = context()
-        val authStartedAtMs = System.currentTimeMillis()
-        val signalFile = AcpKernelManager.openUrlSignalFile(ctx)
-        runCatchingCancellable { signalFile.delete() }
+        AcpKernelManager.ensureEnvironment(ctx)
         _authState.value = AcpAuthState.SigningIn(authUrl = null)
         val readyClient = ensureClientReady(proxyUrl, apiKey).getOrElse { error ->
             refreshLocalStateSync(ctx, forceResetSigningIn = true)
             return@withLock Result.failure(error)
         }
+        val initialLogOffsets = AcpOAuthBridge.snapshotLogOffsets(ctx)
         var lastDeliveredUrl = ""
         fun deliverAuthUrl(url: String) {
             val trimmed = url.trim()
@@ -202,7 +197,8 @@ object AcpRuntimeManager {
             }
         }
         var urlJob: Job? = null
-        var signalWatchJob: Job? = null
+        var logWatchJob: Job? = null
+        var loginTriggerJob: Job? = null
         try {
             urlJob = scope.launch {
                 readyClient.events.collect { event ->
@@ -211,12 +207,13 @@ object AcpRuntimeManager {
                     }
                 }
             }
-            signalWatchJob = scope.launch {
-                watchAuthUrls(ctx, signalFile, authStartedAtMs, ::deliverAuthUrl)
+            logWatchJob = scope.launch {
+                watchAuthUrls(ctx, initialLogOffsets, { loginTriggerJob = it }, ::deliverAuthUrl)
             }
             val authRes = readyClient.authenticate("oauth-personal")
             urlJob.cancel()
-            signalWatchJob.cancel()
+            logWatchJob.cancel()
+            loginTriggerJob?.cancel()
             authRes.onFailure { error ->
                 Logger.w(LOG_TAG, "OAuth sign-in failed: ${error.message}")
                 refreshLocalStateSync(ctx, forceResetSigningIn = true)
@@ -227,7 +224,8 @@ object AcpRuntimeManager {
             Result.success(options)
         } finally {
             urlJob?.cancel()
-            signalWatchJob?.cancel()
+            logWatchJob?.cancel()
+            loginTriggerJob?.cancel()
             if (_authState.value is AcpAuthState.SigningIn) {
                 refreshLocalStateSync(ctx, forceResetSigningIn = true)
             }
@@ -236,36 +234,21 @@ object AcpRuntimeManager {
 
     private suspend fun watchAuthUrls(
         context: Context,
-        signalFile: File,
-        sinceMs: Long,
+        initialOffsets: Map<String, Long>,
+        onLoginTriggerJob: (Job) -> Unit,
         onFound: (String) -> Unit,
     ) {
-        val logDir = File(AcpKernelManager.homeDir(context), ".gemini/antigravity-cli/log")
         val deadlineMs = System.currentTimeMillis() + 180_000L
         while (scope.isActive && System.currentTimeMillis() < deadlineMs) {
-            val fromSignal = runCatchingCancellable {
-                if (signalFile.isFile && signalFile.length() > 0L) {
-                    signalFile.readText(Charsets.UTF_8).trim().takeIf { it.startsWith("http") }
-                } else {
-                    null
-                }
-            }.getOrNull()
-            if (!fromSignal.isNullOrBlank()) {
-                onFound(fromSignal)
-            } else {
-                val fromLog = runCatchingCancellable {
-                    val newest = logDir.listFiles { f ->
-                        f.isFile && f.name.startsWith("acp-server-") && f.name.endsWith(".log") &&
-                            f.lastModified() >= sinceMs - 5_000L
-                    }?.maxByOrNull { it.lastModified() } ?: return@runCatchingCancellable null
-                    val content = newest.readText(Charsets.UTF_8)
-                    LOG_AUTH_URL_REGEX.findAll(content).lastOrNull()?.let { match ->
-                        match.groupValues.getOrNull(1)?.takeIf { it.isNotBlank() } ?: match.value
-                    }
-                }.getOrNull()
-                if (!fromLog.isNullOrBlank()) {
-                    onFound(fromLog)
-                }
+            val detected = AcpOAuthBridge.findNewAuthUrlInLogs(context, initialOffsets)
+            if (!detected.isNullOrBlank()) {
+                val resolved = AcpOAuthBridge.resolveBrowserUrl(
+                    detectedUrl = detected,
+                    loginScope = scope,
+                    onLoginTriggerJob = onLoginTriggerJob,
+                )
+                onFound(resolved)
+                return
             }
             delay(150L)
         }
